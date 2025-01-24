@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/01/22 12:06:27 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/01/24 11:30:37 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@ private:
     const char* _message;
 };
 
-HttpServer::HttpServer(int port) 
+HttpServer::HttpServer(u_int16_t port) 
     : _server_fd(-1)
     , _epoll_fd(-1)
     , _port(port)
@@ -46,34 +46,36 @@ void HttpServer::initializeSocket() {
     // Créer l'instance d'Epoll
     _epoll_fd = epoll_create(MAX_EVENTS);
     if (_epoll_fd < 0) {
-        throw ServerException("Échec de la création de l'epoll");
+        throw ServerException("Failed to create Epoll");
     }
     _server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (_server_fd < 0) {
-        throw ServerException("Échec de la création du socket");
+        throw ServerException("Failed to create Socket");
     }
 
     // Configuration mode non bloquant
     int flags = fcntl(_server_fd, F_GETFL, 0);
     if (flags == -1)
-        throw ServerException("Échec de l'obtention des flags du socket");
+        throw ServerException("Failed to obtain flags of Socket");
     if (fcntl(_server_fd, F_SETFL, flags | O_NONBLOCK) == -1)
-        throw ServerException("Échec de la configuration non-bloquante");
+        throw ServerException("Failed to config on non-blocking mode");
     
     int opt = 1;
     if (setsockopt(_server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-        throw ServerException("Échec de la configuration du socket");
+        throw ServerException("Failed to config the Socket");
 
     memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = INADDR_ANY;
     address.sin_port = htons(_port);
 
-    if (bind(_server_fd, (struct sockaddr*)&address, sizeof(address)) < 0)
-        throw ServerException("Échec du bind");
+    if (bind(_server_fd, (struct sockaddr*)&address, sizeof(address)) < 0) {
+        std::cerr << "Error: " << strerror(errno) << std::endl;
+        throw ServerException("Failed to bind the Socket");
+    }
 
     if (listen(_server_fd, SOMAXCONN) < 0)
-        throw ServerException("Échec de l'écoute");
+        throw ServerException("Failed to start listening on the Socket");
 
     // Ajouter le socket serveur au poll
     addToEpoll(_server_fd, EPOLLIN);
@@ -84,7 +86,7 @@ void HttpServer::addToEpoll(int fd, int events) {
     ev.events = events;
     ev.data.fd = fd;
     if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0)
-        throw ServerException("Échec de l'ajout du socket à l'epoll");
+        throw ServerException("Failed to add the socket to Epoll");
 }
 
 void HttpServer::modifyEpollEvents(int fd, int events) {
@@ -92,12 +94,12 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
     ev.events = events;
     ev.data.fd = fd;
     if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0)
-        throw ServerException("Échec de la modification des événements de l'epoll");
+        throw ServerException("Failed to modify the events of the Epoll");
 }
 
 void HttpServer::start() {
     _running = true;
-    std::cout << "Serveur démarré sur le port " << _port << std::endl;
+    std::cout << "Server is started on the port " << _port << std::endl;
 
     while (_running)
         handleEvents();
@@ -107,7 +109,7 @@ void HttpServer::handleEvents() {
     struct epoll_event events[MAX_EVENTS];
     int nfds = epoll_wait(_epoll_fd, events, MAX_EVENTS, -1);
     if (nfds < 0) {
-        throw ServerException("Erreur durant epoll_wait");
+        throw ServerException("Error during Epoll_wait");
     }
 
     for (int i = 0; i < nfds; ++i) {
@@ -133,7 +135,7 @@ void HttpServer::acceptClient() {
     int client_fd = accept(_server_fd, (struct sockaddr*)&client_addr, &client_len);
     if (client_fd < 0) {
         if (errno != EWOULDBLOCK && errno != EAGAIN) {
-            throw ServerException("Erreur lors de l'accept");
+            throw ServerException("Error when doing Accept");
         }
         return;
     }
@@ -142,11 +144,11 @@ void HttpServer::acceptClient() {
     int flags = fcntl(client_fd, F_GETFL, 0);
     if (flags == -1) {
         close(client_fd);
-        throw ServerException("Échec de l'obtention des flags du socket client");
+        throw ServerException("Failed to obtain the client-Socket's flag");
     }
     if (fcntl(client_fd, F_SETFL, flags | O_NONBLOCK) == -1) {
         close(client_fd);
-        throw ServerException("Échec de la configuration non-bloquante du socket client");
+        throw ServerException("Failed when configuring the non-blocking mode for the client's Socket");
     }
 
     addToEpoll(client_fd, EPOLLIN | EPOLLET);
@@ -180,7 +182,7 @@ void HttpServer::handleClientRead(int fd) {
 
     // Vérifier si nous avons reçu une requête HTTP complète
     if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
-        std::string content = "<html><body><h1>Bonjour depuis le serveur WebServ de la DreamTeam!</h1></body></html>";
+        std::string content = "<html><body><h1>Hello from the server WebServ of the DreamTeam!</h1></body></html>";
         queueResponse(fd, createHttpResponse(content));
     }
 }

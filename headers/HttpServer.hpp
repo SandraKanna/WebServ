@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/01/21 15:11:19 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/01/24 11:32:06 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@
 class HttpServer
 {
 public:
-	explicit HttpServer(int port);
+	explicit HttpServer(u_int16_t port);
 	~HttpServer();
 	
 	// demarrage du serveur
@@ -46,7 +46,7 @@ private:
 
 	int _server_fd;
 	int _epoll_fd;
-	int _port;
+	u_int16_t _port;
 	bool _running;
 	struct sockaddr_in address;
 
