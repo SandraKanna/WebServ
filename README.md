@@ -1,7 +1,7 @@
 # WebServ
-Project for creating an Http Server from scrach developped with C++.
+Project for creating an **Http Server** from scrach developped with ``C++``.
 
-DreanTeam_42 is constituted with:
+DreamTeam_42 is constituted with:
     - Sandra KANNA
     - Jurgen PETER
     - Philippe DESON
