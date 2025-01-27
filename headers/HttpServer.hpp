@@ -13,6 +13,7 @@
 #pragma once
 
 #include <iostream>
+#include <fstream>
 #include <stdexcept>
 #include <cstring>
 #include <vector>
