@@ -4,7 +4,40 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Team</title>
-    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        header, nav {
+            background-color: #333;
+            color: white;
+            padding: 1rem;
+        }
+        nav a {
+            color: white;
+            margin: 0 1rem;
+            text-decoration: none;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            padding: 2rem;
+        }
+        .team-member {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .team-member img {
+            border-radius: 50%;
+            margin-right: 1rem;
+            width: 100px;
+            height: 100px;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -19,7 +52,7 @@
 
     <div class="container">
         <h2>About the Webserv Project</h2>
-        <p>The Webserv project is a Http server implementation created by students of 42 school. This project focuses on handling HTTP requests and responses efficiently, ensuring compatibility with modern web standards.</p>
+        <p>The Webserv project is a web server implementation created by students of 42 school. This project focuses on handling HTTP requests and responses efficiently, ensuring compatibility with modern web standards.</p>
 
         <h2>Our Team</h2>
         <div class="team-member">

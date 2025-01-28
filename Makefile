@@ -10,28 +10,33 @@
 #                                                                              #
 # **************************************************************************** #
 
-# Definition des variables
+# Definition des variables principales
 
-NAME		= webserv
-PRINT_PREFIX    =	\033[1m\033[38;5;240m[\033[0m\033[38;5;250m\
-                   		 $(NAME)\033[1m\033[38;5;240m] \033[38;5;105m~\033[0m
+NAME			= webserv
+PRINT_PREFIX    = \033[1m\033[38;5;240m[\033[0m\033[38;5;250m\
+                   	$(NAME)\033[1m\033[38;5;240m] \033[38;5;105m~\033[0m
 CC 				= @c++
 CFLAGS 			= -Werror -Wall -Wextra -std=c++98
 SRC_DIR			= srces/
 OBJ_DIR			= .objs/
-
-# Recherche de tous les fichiers .c dans les sous-répertoires de srces/
 SRCES			= $(shell find $(SRC_DIR) -name "*.cpp")
-# Remplacement des extensions .c par .o et déplacement dans le répertoire OBJ_DIR
 OBJS			= $(patsubst $(SRC_DIR)%.cpp, $(OBJ_DIR)%.o, $(SRCES))
+CONF_FILE		= ./conf/server.conf
 
+# Variables pour Docker
+NGINX_IMAGE = nginx_testsite
+NGINX_CONTAINER = nginx_site
+FILES_PATH = ./siteWeb
+NGINX_PATH = ./tests
+NGINX_PORT = 4242
+
+# Variables pour la barre de progression
 NUM_FILES		=	$(words $(SRCES))
 BAR_LENGTH		=	$(shell echo "$$(($(NUM_FILES)*1))")
 
-
+# Cibles principales
 all: $(NAME)
 
-# Création des sous-répertoires nécessaires dans OBJ_DIR
 $(OBJ_DIR)%.o: $(SRC_DIR)%.cpp
 	@mkdir -p $(dir $@)
 	$(CC) -c $< -o $@ $(CFLAGS)
@@ -49,19 +54,79 @@ $(NAME): $(OBJS)
 debug: CFLAGS += -g3 -fsanitize=address
 debug: re
 
-clean:
-	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Cleaning \033[0m\n"
-	@rm -rf $(OBJS) $(OBJ_DIR)
+# Gestion du serveur Http en C++
+run_http: all
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Starting HTTP server...\033[0m\n"
+	@./$(NAME) $(CONF_FILE)
+
+clean_http:
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Stopping HTTP server...\033[0m\n"
+	@pkill $(NAME)
+	@rm -rf $(OBJ_DIR) $(NAME)
 	@echo "$(PRINT_PREFIX)\033[0;32m Done \033[0;37m\n"
 
+# Gestion des conteneur Nginx pour debug/test
+build_nginx:
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Building Nginx container...\033[0m"
+	@docker build -t $(NGINX_IMAGE) $(NGINX_PATH)
+
+run_nginx:
+	@if [ "$(shell docker ps -q -f name=$(NGINX_CONTAINER))" ]; then \
+		echo "Container already running\n"; \
+		docker stop $(NGINX_CONTAINER); \
+		docker rm $(NGINX_CONTAINER); \
+	fi
+	@docker run -d -p $(NGINX_PORT):$(NGINX_PORT) --name $(NGINX_CONTAINER) $(NGINX_IMAGE)
+
+stop_nginx:
+	@if [ "$(shell docker ps -q -f name=$(NGINX_CONTAINER))" ]; then \
+		echo "Stop the container $(NGINX_CONTAINER)...\n"; \
+		docker stop $(NGINX_CONTAINER); \
+	else \
+		echo "No container running\n"; \
+	fi
+
+clean_nginx: stop_nginx
+	@if [ "$(shell docker images -q $(NGINX_IMAGE))" ]; then \
+		echo "Suppress the container...\n"; \
+		docker rmi $(NGINX_IMAGE); \
+	else \
+		echo "No image named $(NGINX_IMAGE)."; \
+	fi
+
+# Nettoyage général
+clean: clean_http clean_nginx
+	@echo "$(PRINT_PREFIX)\033[0;32m Global cleanup done. \033[0;37m\n"
+
 fclean: clean
-	@rm -rf $(NAME) $(OBJ_DIR)	
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Full cleanup (HTTP server & Docker).\033[0m\n"
 
 re: fclean all
 
-run: all clean
-	@./$(NAME)
+# Validation et Outils
+logs_nginx:
+	docker logs $(NGINX_CONTAINER)
 
-#
+attach_nginx:
+	docker exec -it $(NGINX_CONTAINER) /bin/bash
+
+validate_nginx:
+	curl -I http://localhost:$(NGINX_PORT)
+
+# Help message
+help:
+	@echo "Commandes disponibles :"
+	@echo "  make all               - Compile le serveur HTTP en C++"
+	@echo "  make run_http          - Lance le serveur HTTP C++"
+	@echo "  make clean_http        - Nettoie les fichiers du serveur HTTP"
+	@echo "  make build_nginx       - Construit le conteneur Nginx"
+	@echo "  make run_nginx         - Lance le conteneur Nginx"
+	@echo "  make stop_nginx        - Arrête le conteneur Nginx"
+	@echo "  make clean_nginx       - Supprime le conteneur et l'image Nginx"
+	@echo "  make clean             - Nettoie tout (HTTP et Nginx)"
+	@echo "  make logs_nginx        - Affiche les logs du conteneur Nginx"
+	@echo "  make attach_nginx      - Ouvre une session interactive dans le conteneur Nginx"
+	@echo "  make validate_nginx    - Teste si le conteneur Nginx répond sur le port $(NGINX_PORT)"
+
 # Phony
-.PHONY: all debug run clean fclean re
+.PHONY: all debug run_http clean_http build_nginx run_nginx stop_nginx clean_nginx clean fclean re logs_nginx attach_nginx validate_nginx help
