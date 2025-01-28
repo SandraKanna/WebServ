@@ -61,18 +61,27 @@ run_http: all
 
 clean_http:
 	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Stopping HTTP server...\033[0m\n"
-	@pkill $(NAME)
+	@if pgrep $(NAME) > /dev/null 2>&1; then \
+		echo "$(PRINT_PREFIX)\033[0;32m Found running process $(NAME). Stopping it... \033[0;37m"; \
+		pkill $(NAME); \
+	else \
+		echo "$(PRINT_PREFIX)\033[0;38;5;226m No running process $(NAME) found. Skipping stop step...\033[0m"; \
+	fi
 	@rm -rf $(OBJ_DIR) $(NAME)
 	@echo "$(PRINT_PREFIX)\033[0;32m Done \033[0;37m\n"
 
 # Gestion des conteneur Nginx pour debug/test
 build_nginx:
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Creating archive siteWeb.tar.gz...\033[0m"
+	@tar -czf ./tests/siteWeb.tar.gz -C ./siteWeb . && \
+	echo "$(PRINT_PREFIX)\033[0;32m Archive created successfully! \033[0;37m" || \
+	echo "$(PRINT_PREFIX)\033[0;31m Failed to create archive. \033[0;37m"
 	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Building Nginx container...\033[0m"
 	@docker build -t $(NGINX_IMAGE) $(NGINX_PATH)
 
 run_nginx:
 	@if [ "$(shell docker ps -q -f name=$(NGINX_CONTAINER))" ]; then \
-		echo "Container already running\n"; \
+		echo "$(PRINT_PREFIX)\033[0;32m Container already running\033[0m\n"; \
 		docker stop $(NGINX_CONTAINER); \
 		docker rm $(NGINX_CONTAINER); \
 	fi
@@ -80,19 +89,26 @@ run_nginx:
 
 stop_nginx:
 	@if [ "$(shell docker ps -q -f name=$(NGINX_CONTAINER))" ]; then \
-		echo "Stop the container $(NGINX_CONTAINER)...\n"; \
+		echo "$(PRINT_PREFIX)\033[0;32m Stop the container $(NGINX_CONTAINER)...\033[0m\n"; \
 		docker stop $(NGINX_CONTAINER); \
 	else \
-		echo "No container running\n"; \
+		echo "$(PRINT_PREFIX)\033[0;32m No container running\033[0m\n"; \
 	fi
 
 clean_nginx: stop_nginx
-	@if [ "$(shell docker images -q $(NGINX_IMAGE))" ]; then \
-		echo "Suppress the container...\n"; \
-		docker rmi $(NGINX_IMAGE); \
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Stopping and removing nginx container...\033[0m"
+	@if docker ps -a -q --filter "name=$(NGINX_CONTAINER)" | grep -q .; then \
+		docker stop $(NGINX_CONTAINER) && docker rm $(NGINX_CONTAINER); \
 	else \
-		echo "No image named $(NGINX_IMAGE)."; \
+		echo "$(PRINT_PREFIX)\033[0;31m No container named $(NGINX_CONTAINER) found. \033[0;37m"; \
 	fi
+	@echo "$(PRINT_PREFIX)\033[0;38;5;226m Removing nginx image...\033[0m"
+	@if docker images -q $(NGINX_IMAGE) | grep -q .; then \
+		docker rmi $(NGINX_IMAGE) --force; \
+	else \
+		echo "$(PRINT_PREFIX)\033[0;31m No image named $(NGINX_IMAGE) found. \033[0;37m"; \
+	fi
+	@echo "$(PRINT_PREFIX)\033[0;32m Nginx cleanup completed successfully! \033[0;37m"
 
 # Nettoyage général
 clean: clean_http clean_nginx
@@ -117,6 +133,7 @@ validate_nginx:
 help:
 	@echo "Commandes disponibles :"
 	@echo "  make all               - Compile le serveur HTTP en C++"
+	@echo "  make debug             - Compile le serveur HHTP avec les flags fsanitize"
 	@echo "  make run_http          - Lance le serveur HTTP C++"
 	@echo "  make clean_http        - Nettoie les fichiers du serveur HTTP"
 	@echo "  make build_nginx       - Construit le conteneur Nginx"

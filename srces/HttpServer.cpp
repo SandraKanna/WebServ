@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "../headers/HttpServer.hpp"
+#include "../headers/HttpRequest.hpp"
 
 class ServerException : public std::exception {
 public:
@@ -172,7 +173,24 @@ void HttpServer::handleClientRead(int fd) {
             close_connection = true;
             break;
         }
-        std::cout << "Received: [" << buffer << "]" << std::endl;
+        // Appelle la fonction de parsing
+        HttpRequest request = parseHttpRequest(buffer);
+        
+        // Affiche les résultats
+        std::cout << "==================================" << std::endl \
+            << "Parsing de la requête HTTP:" << std::endl;
+        std::cout << "Method: " << request.method << std::endl;
+        std::cout << "Path: " << request.path << std::endl;
+        std::cout << "Version: " << request.version << std::endl;
+
+        std::cout << "Headers:\n";
+        for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
+            std::cout << "  " << it->first << ": " << it->second << std::endl;
+        }
+
+        std::cout << "Body:\n" << request.body << std::endl \
+            << "======================================" << std::endl;
+
         _client_data[fd].read_buffer.append(buffer, bytes);
     }
     if (close_connection) {

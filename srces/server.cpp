@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "../headers/HttpServer.hpp"
+#include "../headers/HttpRequest.hpp"
 
 int main(int argc, char **argv)
 {
