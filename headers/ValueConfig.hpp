@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValueConfig.hpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/28 21:11:15 by sandra            #+#    #+#             */
-/*   Updated: 2025/01/30 20:21:08 by sandra           ###   ########.fr       */
+/*   Updated: 2025/01/31 13:09:59 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,6 +16,8 @@
 #include <vector>
 #include <iostream>
 #include <utility>
+# include <cstdlib>
+
 
 // Base class
 class ConfigValue {
@@ -57,13 +59,25 @@ private:
 	std::vector<std::string> _values;
 };
 
-// Derivated: handle list of pairs <int, string>
-class IntStringPairListVal : public ConfigValue {
-public:
-	IntStringPairListVal(const std::vector<std::pair<int, std::string> > &pairs);
-	void print() const;
-	const std::vector<std::pair<int, std::string> > &getValue() const;
+// Derivated: handle list of ints
+class IntListVal : public ConfigValue {
+	public:
+		IntListVal(const std::vector<u_int16_t> &values);
+		void print() const;
+		const std::vector<u_int16_t>& getValue() const;
 
-private:
-	std::vector<std::pair<int, std::string> > _pairs;
+	private:
+		std::vector<u_int16_t> _values;
 };
+
+
+// Derivated: handle list of pairs <int, string>
+// class IntStringPairListVal : public ConfigValue {
+// public:
+// 	IntStringPairListVal(const std::vector<std::pair<int, std::string> > &pairs);
+// 	void print() const;
+// 	const std::vector<std::pair<int, std::string> > &getValue() const;
+
+// private:
+// 	std::vector<std::pair<int, std::string> > _pairs;
+// };

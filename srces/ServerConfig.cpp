@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/28 12:04:33 by sandra            #+#    #+#             */
-/*   Updated: 2025/01/31 12:31:41 by skanna           ###   ########.fr       */
+/*   Updated: 2025/01/31 14:50:36 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,9 +55,20 @@ void ServerConfig::parse() {
 
 void ServerConfig::storeConfigValue(const std::string &key, const std::string &value) {
 	ConfigValue* configValue = NULL;
-
 	if (!parseValues(value, configValue)) {
 		throw std::runtime_error("Invalid value format for key: " + key);
+	}
+	if (key == "PORTS") {
+		StringListVal* portsConfig = dynamic_cast<StringListVal*>(configValue);
+		if (portsConfig) {
+			std::vector<std::string> portStrings = portsConfig->getValue();
+			std::vector<u_int16_t> allPorts;
+			for (size_t i = 0; i < portStrings.size(); ++i) {
+				std::vector<u_int16_t> rangePorts = parsePortRange(portStrings[i]);
+				allPorts.insert(allPorts.end(), rangePorts.begin(), rangePorts.end());
+			}
+			configValue = new IntListVal(allPorts);
+		}
 	}
 	_configData[key] = configValue;
 }
@@ -98,37 +109,38 @@ std::vector<std::string> ServerConfig::parseStringList(const std::string &value)
 	return list;
 }
 
-// std::vector<u_int16_t> ServerConfig::parsePortRange(const std::string &value) const {
-// 	std::vector<u_int16_t> ports;
+std::vector<u_int16_t> ServerConfig::parsePortRange(const std::string &value) const {
+	std::vector<u_int16_t> ports;
 	
-// 	size_t colonPos = value.find(':');
-// 	if (colonPos != std::string::npos) {
-// 		// handle range
-// 		std::string startStr = value.substr(0, colonPos);
-// 		std::string endStr = value.substr(colonPos + 1);
+	size_t colonPos = value.find(':');
+	if (colonPos != std::string::npos) {
+		// handle range
+		std::string startStr = value.substr(0, colonPos);
+		std::string endStr = value.substr(colonPos + 1);
 
-// 		char* endptr;
-// 		u_int16_t startPort = static_cast<u_int16_t>(std::strtol(startStr.c_str(), &endptr, 10));
-// 		u_int16_t endPort = static_cast<u_int16_t>(std::strtol(endStr.c_str(), &endptr, 10));
+		char* endptr;
+		u_int16_t startPort = static_cast<u_int16_t>(std::strtol(startStr.c_str(), &endptr, 10));
+		u_int16_t endPort = static_cast<u_int16_t>(std::strtol(endStr.c_str(), &endptr, 10));
 
-// 		if (*endptr != '\0') {
-// 			throw std::runtime_error("Invalid port format in range.");
-// 		}
-// 		for (u_int16_t port = startPort; port <= endPort; ++port) {
-// 			ports.push_back(port);
-// 		}
-// 	} else {
-// 		// handle single value
-// 		char* endptr;
-// 		u_int16_t port = static_cast<u_int16_t>(std::strtol(value.c_str(), &endptr, 10));
-// 		if (*endptr != '\0') {
-// 			throw std::runtime_error("Invalid port format.");
-// 		}
-// 		ports.push_back(port);
-// 	}
+		if (*endptr != '\0') {
+			throw std::runtime_error("Invalid port format in range.");
+		}
+		for (u_int16_t port = startPort; port <= endPort; ++port) {
+			ports.push_back(port);
+		}
+	} 
+	else {
+		// handle single value
+		char* endptr;
+		u_int16_t port = static_cast<u_int16_t>(std::strtol(value.c_str(), &endptr, 10));
+		if (*endptr != '\0') {
+			throw std::runtime_error("Invalid port format.");
+		}
+		ports.push_back(port);
+	}
 
-// 	return (ports);
-// }
+	return (ports);
+}
 
 void ServerConfig::trim(std::string &str) const {
 	// clean comments
@@ -136,20 +148,17 @@ void ServerConfig::trim(std::string &str) const {
 	if (commentPos != std::string::npos) {
 		str = str.substr(0, commentPos); // Eliminar todo después del comentario
 	}
-	
 	// clean quotes
 	std::string::size_type pos = 0;
 	while ((pos = str.find('"', pos)) != std::string::npos) {
 		str.erase(pos, 1);
 	}
-
 	// clean beg whites
 	size_t first = str.find_first_not_of(" \t");
 	if (first == std::string::npos) {
 		str.clear();
 		return;
 	}
-
 	// clean end whites
 	size_t last = str.find_last_not_of(" \t");
 	str = str.substr(first, (last - first + 1));
@@ -174,7 +183,7 @@ bool ServerConfig::isValidIpAddress(const std::string &ip) const {
 	}
 	segments[3] = ip.substr(startPos);
 
-	// validate segment between 0 and 255
+	// validate segment is between 0 and 255
 	for (int i = 0; i < 4; ++i) {
 		int num = std::atoi(segments[i].c_str());
 		if (num < 0 || num > 255) {
@@ -196,7 +205,7 @@ void ServerConfig::validateConfig() {
 	if (docRootConfig == NULL || !isValidPath(docRootConfig->getValue())) {
 		throw std::runtime_error("DOCUMENT_ROOT path does not exist.");
 	}
-
+	
 	// check conexions
 	IntVal* maxConnectionsConfig = (IntVal*)_configData["MAX_CONNECTIONS"];
 	if (maxConnectionsConfig == NULL || maxConnectionsConfig->getValue() < 1) {
@@ -226,19 +235,19 @@ int ServerConfig::getMaxConnections() const {
 }
 
 std::vector<u_int16_t> ServerConfig::getPorts() const {
-	StringListVal* portsConfig = (StringListVal*)_configData.at("PORTS");
-	std::vector<u_int16_t> ports;
-	if (portsConfig) {
-		std::vector<std::string> portStrings = portsConfig->getValue();
-		for (std::vector<std::string>::size_type i = 0; i < portStrings.size(); ++i) {
-			char* endptr;
-			u_int16_t port = static_cast<u_int16_t>(std::strtol(portStrings[i].c_str(), &endptr, 10));
-			if (*endptr == '\0') {
-				ports.push_back(port);
-			}
-		}
+	std::map<std::string, ConfigValue*>::const_iterator it = _configData.find("PORTS");
+	if (it == _configData.end()) {
+		std::cerr << "Error: PORTS key not found in configuration!" << std::endl;
+		return std::vector<u_int16_t>();  // return empty vector
 	}
-	return (ports);
+
+	IntListVal* portsConfig = dynamic_cast<IntListVal*>(it->second);
+	if (portsConfig == NULL) {
+		std::cerr << "Error: PORTS value is not of expected type IntListVal!" << std::endl;
+		return std::vector<u_int16_t>();
+	}
+
+	return (portsConfig->getValue());
 }
 
 bool ServerConfig::isSSLEnabled() const {
@@ -251,7 +260,7 @@ std::string ServerConfig::getSSLCertificate() const {
 	return (sslCertConfig ? sslCertConfig->getValue() : "");
 }
 
- std::map<std::string, ConfigValue*> ServerConfig::getConfig() const {
-	return (_configData);
- }
+std::map<std::string, ConfigValue*> ServerConfig::getConfig() const {
+return (_configData);
+}
  

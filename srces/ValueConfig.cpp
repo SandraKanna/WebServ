@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValueConfig.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/28 21:14:11 by sandra            #+#    #+#             */
-/*   Updated: 2025/01/30 20:20:39 by sandra           ###   ########.fr       */
+/*   Updated: 2025/01/31 13:02:30 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,7 +32,7 @@ void IntVal::print() const {
 }
 
 int IntVal::getValue() const {
-    return (_value);
+	return (_value);
 }
 
 // ---------------- string lists --------------------- //
@@ -40,25 +40,39 @@ int IntVal::getValue() const {
 StringListVal::StringListVal(const std::vector<std::string> &values) : _values(values) {}
 
 void StringListVal::print() const {
-    for (size_t i = 0; i < _values.size(); i++) {
-        std::cout << _values[i] << " ";
-    }
-    std::cout << std::endl;
+	for (size_t i = 0; i < _values.size(); i++) {
+		std::cout << _values[i] << " ";
+	}
+	std::cout << std::endl;
 }
 
 const std::vector<std::string>& StringListVal::getValue() const {
-    return (_values);
+	return (_values);
 }
 
-// ---------------- <int, string> lists --------------------- //
-IntStringPairListVal::IntStringPairListVal(const std::vector<std::pair<int, std::string> > &pairs) : _pairs(pairs) {}
+// ---------------- int lists --------------------- //
 
-void IntStringPairListVal::print() const {
-	for (size_t i = 0; i < _pairs.size(); i++) {
-        std::cout << _pairs[i].first << " -> " << _pairs[i].second << std::endl;
-    }
+IntListVal::IntListVal(const std::vector<u_int16_t> &values) : _values(values) {}
+
+void IntListVal::print() const  {
+	for (size_t i = 0; i < _values.size(); i++) {
+		std::cout << _values[i] << " ";
+	}
+	std::cout << std::endl;
 }
 
-const std::vector<std::pair<int, std::string> >& IntStringPairListVal::getValue() const {
-    return (_pairs);
+const std::vector<u_int16_t>& IntListVal::getValue() const {
+	return (_values);
 }
+	
+// IntStringPairListVal::IntStringPairListVal(const std::vector<std::pair<int, std::string> > &pairs) : _pairs(pairs) {}
+
+// void IntStringPairListVal::print() const {
+// 	for (size_t i = 0; i < _pairs.size(); i++) {
+//         std::cout << _pairs[i].first << " -> " << _pairs[i].second << std::endl;
+//     }
+// }
+
+// const std::vector<std::pair<int, std::string> >& IntStringPairListVal::getValue() const {
+//     return (_pairs);
+// }

@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/28 21:12:06 by sandra            #+#    #+#             */
-/*   Updated: 2025/01/31 12:22:39 by skanna           ###   ########.fr       */
+/*   Updated: 2025/01/31 14:49:34 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,6 @@
 # include <iomanip>
 #include <fstream>
 #include <sstream>
-# include <cstdlib>
 # include <stdexcept>
 #include <cctype>
 #include <map>
@@ -48,7 +47,7 @@ private:
 
     bool parseValues(const std::string &value, ConfigValue* &configValue);
     std::vector<std::string> parseStringList(const std::string &value) const;
-    // std::vector<u_int16_t> ServerConfig::parsePortRange(const std::string &value) const;
+    std::vector<u_int16_t> parsePortRange(const std::string &value) const;
     void trim(std::string &str) const;
     void storeConfigValue(const std::string &key, const std::string &value);
     
@@ -57,7 +56,5 @@ private:
     bool isValidPort(u_int16_t port) const;
     bool isValidPath(const std::string &path);
     void validateConnections() const;
-	bool isValidIpAddress(const std::string &ip) const;
-
-	
+	bool isValidIpAddress(const std::string &ip) const;	
 };
