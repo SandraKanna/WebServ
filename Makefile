@@ -6,7 +6,7 @@
 #    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/01/24 09:24:36 by pdeson           ###   ########.fr        #
+#    Updated: 2025/01/31 09:47:09 by pdeson           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -46,7 +46,7 @@ NGINX_IMAGE = nginx_testsite
 NGINX_CONTAINER = nginx_site
 FILES_PATH = ./siteWeb
 NGINX_PATH = ./tests
-NGINX_PORT = 4242
+NGINX_PORT = 1313
 
 # Variables pour la barre de progression
 NUM_FILES		=	$(words $(SRCES))
@@ -91,7 +91,7 @@ clean_http:
 # Gestion des conteneur Nginx pour debug/test
 build_nginx:
 	@echo "$(PRINT_PREFIX)$(YELLOW) Creating archive siteWeb.tar.gz...$(RESET)"
-	@tar -czf ./tests/siteWeb.tar.gz -C ./siteWeb . && \
+	@tar -czf ./tests/siteWebCss.tar.gz -C ./siteWeb . && \
 	echo "$(PRINT_PREFIX)$(GREEN) Archive created successfully!$(WHITE)" || \
 	echo "$(PRINT_PREFIX)$(RED) Failed to create archive.$(WHITE)"
 	@echo "$(PRINT_PREFIX)$(YELLOW) Building Nginx container...$(RESET)"
@@ -129,11 +129,11 @@ clean_nginx: stop_nginx
 	@echo "$(PRINT_PREFIX)$(GREEN) Nginx cleanup completed successfully!$(WHITE)"
 
 # Nettoyage général
-clean: clean_http clean_nginx
-	@echo "$(PRINT_PREFIX)$(YELLOW) Global cleanup done.$(RESET)\n"
+clean: clean_http
+	@echo "$(PRINT_PREFIX)$(GREEN) Cleanup of the HTTP-server done.$(WHITE)\n"
 
-fclean: clean
-	@echo "$(PRINT_PREFIX)$(YELLOW) Full cleanup (HTTP server & Docker).$(RESET)\n"
+fclean: clean_http clean_nginx
+	@echo "$(PRINT_PREFIX)$(GREEN) Full cleanup (HTTP-server & Docker).$(WHITE)\n"
 
 re: fclean all
 
@@ -158,10 +158,11 @@ help:
 	@echo "  make run_nginx     : Lance le conteneur Nginx"
 	@echo "  make stop_nginx    : Arrête le conteneur Nginx"
 	@echo "  make clean_nginx   : Supprime le conteneur et l'image Nginx"
-	@echo "  make clean         : Nettoie tout (HTTP et Nginx)"
+	@echo "  make clean         : Nettoie le server-HTTP"
+	@echo "  make fclean        : Nettoie tout (HTTP et Nginx)"
 	@echo "  make logs_nginx    : Affiche les logs du conteneur Nginx"
 	@echo "  make attach_nginx  : Ouvre une session interactive dans le conteneur Nginx"
-	@echo "  make validate_nginx: Teste si le conteneur Nginx répond sur le port $(NGINX_PORT)$(WHITE)"
+	@echo "  make validate_nginx: Teste si le conteneur Nginx répond sur le port $(UNDER)$(NGINX_PORT)$(RESET)"
 
 # Phony
 .PHONY: all debug run_http clean_http build_nginx run_nginx stop_nginx clean_nginx clean fclean re logs_nginx attach_nginx validate_nginx help

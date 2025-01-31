@@ -1,7 +1,7 @@
 #!/bin/bash
 
 SERVER1="http://localhost:8080" # Adresse de votre serveur HTTP
-SERVER2="http://localhost:4242" # Adresse du serveur Nginx
+SERVER2="http://localhost:1313" # Adresse du serveur Nginx
 ENDPOINTS=("index.html" "undefined.html" "/admin" "/admin/")
 
 compare_responses() {

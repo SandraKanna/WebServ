@@ -23,4 +23,4 @@ Commandes disponibles :
 	make clean             - Nettoie tout (HTTP et Nginx)
 	make logs_nginx        - Affiche les logs du conteneur Nginx
 	make attach_nginx      - Ouvre une session interactive dans le conteneur Nginx
-	make validate_nginx    - Teste si le conteneur Nginx répond sur le port 4242
+	make validate_nginx    - Teste si le conteneur Nginx répond sur le port 1313
