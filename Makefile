@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
+#    By: skanna <skanna@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/01/31 09:47:09 by pdeson           ###   ########.fr        #
+#    Updated: 2025/01/31 12:36:50 by skanna           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -34,7 +34,7 @@ PRINT_PREFIX = $(BOLD)$(GREY_DARK)[ $(RESET)$(GREY_LIGHT)$(NAME)\
 	$(BOLD)$(GREY_DARK)] $(PURPLE)~$(RESET)
 
 CC 				= @c++
-CFLAGS 			= -Werror -Wall -Wextra -std=c++98
+CFLAGS 			= -Werror -Wall -Wextra -std=c++98 -Iheaders
 SRC_DIR			= srces/
 OBJ_DIR			= .objs/
 SRCES			= $(shell find $(SRC_DIR) -name "*.cpp")
