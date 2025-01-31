@@ -25,7 +25,6 @@ int main(int argc, char **argv) {
             std::cerr << "Error: No ports available in the configuration!" << std::endl;
             return (1);
         }
-		//for debug
 		std::cerr << "Loaded Ports from config: ";
 		for (size_t i = 0; i < ports.size(); ++i) {
 			std::cerr << ports[i] << " ";

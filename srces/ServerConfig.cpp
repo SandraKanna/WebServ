@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/28 12:04:33 by sandra            #+#    #+#             */
-/*   Updated: 2025/01/31 14:50:36 by skanna           ###   ########.fr       */
+/*   Updated: 2025/01/31 15:10:34 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,23 +78,23 @@ bool ServerConfig::parseValues(const std::string &value, ConfigValue* &configVal
 	//handle lists
 	if (value[0] == '{' && value[value.length() - 1] == '}') {
 		configValue = new StringListVal(parseStringList(value));
-		return true;
+		return (true);
 	}
 	// handle int
 	char* endPtr;
 	long int num = std::strtol(value.c_str(), &endPtr, 10);
 	if (*endPtr == '\0') {
 		configValue = new IntVal(static_cast<int>(num));
-		return true;
+		return (true);
 	}
 	// handle IP
 	if (isValidIpAddress(value)) {
 		configValue = new StringVal(value);
-		return true;
+		return (true);
 	}
 	// handle string
 	configValue = new StringVal(value);
-	return true;
+	return (true);
 }
 
 std::vector<std::string> ServerConfig::parseStringList(const std::string &value) const {
@@ -106,7 +106,7 @@ std::vector<std::string> ServerConfig::parseStringList(const std::string &value)
 		trim(item);
 		list.push_back(item);
 	}
-	return list;
+	return (list);
 }
 
 std::vector<u_int16_t> ServerConfig::parsePortRange(const std::string &value) const {
@@ -138,7 +138,6 @@ std::vector<u_int16_t> ServerConfig::parsePortRange(const std::string &value) co
 		}
 		ports.push_back(port);
 	}
-
 	return (ports);
 }
 
@@ -146,7 +145,7 @@ void ServerConfig::trim(std::string &str) const {
 	// clean comments
 	size_t commentPos = str.find("//");
 	if (commentPos != std::string::npos) {
-		str = str.substr(0, commentPos); // Eliminar todo después del comentario
+		str = str.substr(0, commentPos);
 	}
 	// clean quotes
 	std::string::size_type pos = 0;
@@ -190,7 +189,7 @@ bool ServerConfig::isValidIpAddress(const std::string &ip) const {
 			return (false);
 		}
 	}
-	return true;
+	return (true);
 }
 
 void ServerConfig::validateConfig() {
@@ -231,14 +230,14 @@ std::string ServerConfig::getDocumentRoot() const {
 
 int ServerConfig::getMaxConnections() const {
 	IntVal* maxConnectionsConfig = (IntVal*)_configData.at("MAX_CONNECTIONS");
-	return maxConnectionsConfig ? maxConnectionsConfig->getValue() : 0;
+	return (maxConnectionsConfig ? maxConnectionsConfig->getValue() : 0);
 }
 
 std::vector<u_int16_t> ServerConfig::getPorts() const {
 	std::map<std::string, ConfigValue*>::const_iterator it = _configData.find("PORTS");
 	if (it == _configData.end()) {
 		std::cerr << "Error: PORTS key not found in configuration!" << std::endl;
-		return std::vector<u_int16_t>();  // return empty vector
+		return (std::vector<u_int16_t>());  // return empty vector
 	}
 
 	IntListVal* portsConfig = dynamic_cast<IntListVal*>(it->second);
@@ -261,6 +260,6 @@ std::string ServerConfig::getSSLCertificate() const {
 }
 
 std::map<std::string, ConfigValue*> ServerConfig::getConfig() const {
-return (_configData);
+	return (_configData);
 }
  
