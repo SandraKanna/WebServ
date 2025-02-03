@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
 		}
 		std::cerr << std::endl;
 		// Init server in the first port of the list
-		HttpServer server(ports[0]);
+		HttpServer server(ports);
 		server.start();
 	}
 	catch (const std::exception &e) {
