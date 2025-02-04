@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: skanna <skanna@student.42.fr>              +#+  +:+       +#+         #
+#    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/01/31 12:36:50 by skanna           ###   ########.fr        #
+#    Updated: 2025/02/04 15:23:48 by pdeson           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -91,7 +91,7 @@ clean_http:
 # Gestion des conteneur Nginx pour debug/test
 build_nginx:
 	@echo "$(PRINT_PREFIX)$(YELLOW) Creating archive siteWeb.tar.gz...$(RESET)"
-	@tar -czf ./tests/siteWebCss.tar.gz -C ./siteWeb . && \
+	@tar -czf ./tests/siteWeb.tar.gz -C ./siteWebCss . && \
 	echo "$(PRINT_PREFIX)$(GREEN) Archive created successfully!$(WHITE)" || \
 	echo "$(PRINT_PREFIX)$(RED) Failed to create archive.$(WHITE)"
 	@echo "$(PRINT_PREFIX)$(YELLOW) Building Nginx container...$(RESET)"

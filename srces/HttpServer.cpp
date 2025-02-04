@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/03 16:57:12 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/04 15:21:51 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -223,7 +223,7 @@ void HttpServer::handleClientRead(int fd) {
     // Vérifier si nous avons reçu une requête HTTP complète
     if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
         // std::string content = "<html><body><h1>Hello from the server WebServ of the DreamTeam!</h1></body></html>";
-        std::ifstream file("./siteWeb/index.html");
+        std::ifstream file("./siteWebCss/index.html");
         std::string content;
         
         if (file.is_open()) {
