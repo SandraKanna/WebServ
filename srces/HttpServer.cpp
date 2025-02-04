@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/04 15:21:51 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/04 23:06:11 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,10 +22,12 @@ private:
     const char* _message;
 };
 
-HttpServer::HttpServer(const std::vector<u_int16_t> &ports) 
-    : _ports(ports)
+HttpServer::HttpServer(const ValidateConfig &Config) 
+    : _Config(Config)
     , _epoll_fd(-1)
     , _running(false) {
+
+    _ports = _Config.getIntList("PORTS");
     initializeSockets();
 }
 

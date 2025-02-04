@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/03 16:44:53 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/04 23:06:09 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,11 +26,13 @@
 #include <sys/epoll.h>
 #include <netinet/in.h>
 #include <cerrno>
+#include "ValidateConfig.hpp"
+
 
 class HttpServer
 {
 public:
-	explicit HttpServer(const std::vector<u_int16_t> &ports);
+	explicit HttpServer(const ValidateConfig &Config);
 	~HttpServer();
 	
 	// demarrage du serveur
@@ -47,6 +49,7 @@ private:
 
 	std::vector<int> _server_fds;
 	std::vector<u_int16_t> _ports;
+	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
 
