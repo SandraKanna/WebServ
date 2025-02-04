@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/01/24 11:32:06 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/03 16:44:53 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,7 @@
 class HttpServer
 {
 public:
-	explicit HttpServer(u_int16_t port);
+	explicit HttpServer(const std::vector<u_int16_t> &ports);
 	~HttpServer();
 	
 	// demarrage du serveur
@@ -45,19 +45,18 @@ private:
 		ClientData() : has_pending_writes(false) {}
 	};
 
-	int _server_fd;
+	std::vector<int> _server_fds;
+	std::vector<u_int16_t> _ports;
 	int _epoll_fd;
-	u_int16_t _port;
 	bool _running;
-	struct sockaddr_in address;
 
 	std::map<int, ClientData> _client_data;
 	static const int MAX_EVENTS = 10;
 	static const int BUFFER_SIZE = 1024;
 	
-	void initializeSocket();
+	void initializeSockets();
 	void handleEvents();
-	void acceptClient();
+	void acceptClient(int server_fd);
 	void handleClientRead(int fd);
 	void handleClientWrite(int fd);
 	void removeClient(int fd);
