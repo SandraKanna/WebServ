@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
 		}
 
 		std::cerr << "\n--------------- checking ports list ----------------\n" << std::endl;
-		std::vector<u_int16_t> ports = config.getIntList("PORTS");
+		std::vector<u_int16_t> ports = config.getPorts();
 		std::cout << "Loaded Ports from config: ";
 		for (size_t i = 0; i < ports.size(); ++i)
 			std::cout << ports[i] << " ";
@@ -44,6 +44,9 @@ int main(int argc, char **argv) {
 		int maxCon = config.getInt("MAX_CONNECTIONS");
 		std::cout << "DOCUMENT_ROOT: " << docRoot << std::endl;
 		std::cout << "MAX_CONNECTIONS: " << maxCon << std::endl;
+
+		HttpServer server(config);
+		server.start();
 	}
 	catch (const std::exception &e) {
 		std::cerr << "Error: " << e.what() << std::endl;

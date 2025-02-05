@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/04 23:06:11 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/05 11:04:52 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,7 @@ HttpServer::HttpServer(const ValidateConfig &Config)
     , _epoll_fd(-1)
     , _running(false) {
 
-    _ports = _Config.getIntList("PORTS");
+    _ports = _Config.getPorts();
     initializeSockets();
 }
 
