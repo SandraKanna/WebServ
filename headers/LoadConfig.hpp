@@ -3,21 +3,15 @@
 /*                                                        :::      ::::::::   */
 /*   LoadConfig.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:08:33 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/04 23:01:50 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/05 11:40:55 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
-#include <string>
-#include <map>
-#include <vector>
-#include <fstream>
-#include <sstream>
-#include <stdexcept>
-#include <cctype>
+#include "Style.hpp"
 
 class LoadConfig {
 public:
@@ -29,4 +23,9 @@ public:
 private:
 	std::string _filename;
 	void trim(std::string &str) const;
+	
+	// Empecher la copie et l'init sans parametres
+	LoadConfig();
+	LoadConfig(const LoadConfig &other);
+	LoadConfig &operator=(const LoadConfig &other);
 };

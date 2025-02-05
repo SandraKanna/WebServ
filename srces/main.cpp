@@ -12,18 +12,18 @@ int main(int argc, char **argv) {
 		// raw config
 		LoadConfig loader(argv[1]);
 		std::map<std::string, std::vector<std::string> > rawConfig = loader.load();
-		// std::cerr << "\n--------------- Raw Configuration Data ----------------\n" << std::endl;
-		// for (std::map<std::string, std::vector<std::string> >::const_iterator it = rawConfig.begin();
-		//      it != rawConfig.end(); ++it) {
-		//     std::cout << "Key: " << it->first << " -> ";
-		//     for (size_t i = 0; i < it->second.size(); ++i)
-		//         std::cout << it->second[i] << " ";
-		//     std::cout << std::endl;
-		// }
+		std::cerr << "\n--------------- Raw Configuration Data ----------------\n" << std::endl;
+		for (std::map<std::string, std::vector<std::string> >::const_iterator it = rawConfig.begin();
+		     it != rawConfig.end(); ++it) {
+		    std::cout << "Key: " << it->first << " -> ";
+		    for (size_t i = 0; i < it->second.size(); ++i)
+		        std::cout << it->second[i] << " ";
+		    std::cout << std::endl;
+		}
 
-		std::cerr << "\n--------------- Configuration Data loaded ----------------\n" << std::endl;
 		ValidateConfig config(rawConfig);
-		config.validate();
+		// config.validate();
+		std::cerr << "\n--------------- Configuration Data validated ----------------\n" << std::endl;
 		const std::map<std::string, std::vector<std::string> >& conf = config.getConfig();
 		for (std::map<std::string, std::vector<std::string> >::const_iterator it = conf.begin();
 			 it != conf.end(); ++it) {

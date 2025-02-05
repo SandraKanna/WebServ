@@ -6,33 +6,19 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/05 10:52:11 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/05 14:02:58 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
-#include <string>
-#include <iostream>
-#include <map>
-#include <vector>
-#include <stdexcept>
-#include <cstdlib>
-#include <sstream>
-#include <sys/stat.h>
-#include <sys/select.h> // FD_SETSIZE
-#include <limits> // std::numeric_limits
-
-typedef std::map<std::string, std::vector<std::string> > MapString;
-typedef std::map<std::string, std::vector<int> > MapInt;
+#include "Style.hpp"
 
 class ValidateConfig {
 public:
-	explicit ValidateConfig(const MapString & rawConfig);
+	ValidateConfig(const MapString & rawConfig);
+	ValidateConfig(const ValidateConfig &other);
 	~ValidateConfig();
-
-	void validate();
-	void validatePorts();
 
 	// Getters
 	int getInt(const std::string &key) const;
@@ -47,8 +33,15 @@ private:
 	MapString _configOk;
 	std::map<std::string, std::vector<int> > _configOkInt;
 
+	void validate();
 	bool isValidPath(const std::string &path) const;
 	bool isValidIpAddress(const std::string &ip) const;
+	void validateRanges();
 	std::vector<std::string> parseRange(const std::string &value) const;
 	std::vector<int> parsePortRange(const std::string &value) const;
+	std::vector<long> parseLongRange(const std::string &value) const ;
+	
+	// Empecher l'assignation et l'init sans parametres
+	ValidateConfig();
+	ValidateConfig &operator=(const ValidateConfig &other);
 };

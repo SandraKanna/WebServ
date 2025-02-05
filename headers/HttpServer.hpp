@@ -3,31 +3,17 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/04 23:06:09 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/05 11:33:39 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
-#include <iostream>
-#include <fstream>
-#include <stdexcept>
-#include <cstring>
-#include <vector>
-#include <stdio.h>
-#include <map>
-#include <queue>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/socket.h>
-#include <sys/epoll.h>
-#include <netinet/in.h>
-#include <cerrno>
+#include "Style.hpp"
 #include "ValidateConfig.hpp"
-
 
 class HttpServer
 {

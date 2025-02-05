@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/05 11:16:22 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/05 13:54:21 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,15 +16,36 @@ ValidateConfig::ValidateConfig(const MapString& rawConfig)
 	: _rawConfig(rawConfig)
 {
 	_configOk = _rawConfig;
+	validate();
 }
+
+ValidateConfig::ValidateConfig(const ValidateConfig &other) 
+: _rawConfig(other._rawConfig)
+, _configOk(other._configOk)
+, _configOkInt(other._configOkInt) {}
 
 ValidateConfig::~ValidateConfig() {}
 
 
 // Check the required config data to initialize the server
 void ValidateConfig::validate() {
+	// --- Required: check general ranges are correct ---
+	validateRanges();
+
 	// --- Required: PORTS ---
-	validatePorts();
+	if (_configOk.find("PORTS") == _configOk.end() || _configOk["PORTS"].empty()) {
+        throw std::runtime_error("The key PORTS should exist and have at least one value.");
+    }
+    {
+        std::vector<int> ports = _configOkInt["PORTS"];
+        for (size_t i = 0; i < ports.size(); ++i) {
+            if (ports[i] < 0 || ports[i] > 65535) {
+                std::ostringstream oss;
+                oss << "Port value out of range: " << ports[i];
+                throw std::runtime_error(oss.str());
+            }
+        }
+    }
 
 	// --- Required: DOCUMENT_ROOT ---
 	MapString::iterator it = _configOk.find("DOCUMENT_ROOT");
@@ -58,7 +79,8 @@ void ValidateConfig::validate() {
 		throw std::runtime_error("Invalid format for IP_ADDRESS");
 	}	
 
-	//buffer size du contenu de la requette
+	//add check: BUFFER_SIZE = 16384;	 
+	//add check: CGI_BUFFER_SIZE = 8192;   
 }
 
 
