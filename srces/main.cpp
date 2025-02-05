@@ -12,38 +12,16 @@ int main(int argc, char **argv) {
 		// raw config
 		LoadConfig loader(argv[1]);
 		std::map<std::string, std::vector<std::string> > rawConfig = loader.load();
-		std::cerr << "\n--------------- Raw Configuration Data ----------------\n" << std::endl;
-		for (std::map<std::string, std::vector<std::string> >::const_iterator it = rawConfig.begin();
-		     it != rawConfig.end(); ++it) {
-		    std::cout << "Key: " << it->first << " -> ";
-		    for (size_t i = 0; i < it->second.size(); ++i)
-		        std::cout << it->second[i] << " ";
-		    std::cout << std::endl;
-		}
-
 		ValidateConfig config(rawConfig);
-		// config.validate();
-		std::cerr << "\n--------------- Configuration Data validated ----------------\n" << std::endl;
-		const std::map<std::string, std::vector<std::string> >& conf = config.getConfig();
-		for (std::map<std::string, std::vector<std::string> >::const_iterator it = conf.begin();
-			 it != conf.end(); ++it) {
-			std::cout << "Key: " << it->first << " -> ";
-			for (size_t i = 0; i < it->second.size(); ++i)
-				std::cout << it->second[i] << " ";
-			std::cout << std::endl;
-		}
-
-		std::cerr << "\n--------------- checking ports list ----------------\n" << std::endl;
-		std::vector<u_int16_t> ports = config.getPorts();
-		std::cout << "Loaded Ports from config: ";
-		for (size_t i = 0; i < ports.size(); ++i)
-			std::cout << ports[i] << " ";
-		std::cout << std::endl;
-
-		std::string docRoot = config.getString("DOCUMENT_ROOT");
-		int maxCon = config.getInt("MAX_CONNECTIONS");
-		std::cout << "DOCUMENT_ROOT: " << docRoot << std::endl;
-		std::cout << "MAX_CONNECTIONS: " << maxCon << std::endl;
+		// std::cerr << "\n--------------- Configuration Data validated ----------------\n" << std::endl;
+		// const std::map<std::string, std::vector<std::string> >& conf = config.getConfig();
+		// for (std::map<std::string, std::vector<std::string> >::const_iterator it = conf.begin();
+		// 	 it != conf.end(); ++it) {
+		// 	std::cout << "Key: " << it->first << " -> ";
+		// 	for (size_t i = 0; i < it->second.size(); ++i)
+		// 		std::cout << it->second[i] << " ";
+		// 	std::cout << std::endl;
+		// }
 
 		HttpServer server(config);
 		server.start();

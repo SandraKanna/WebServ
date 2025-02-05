@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/05 11:31:35 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/05 15:10:43 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,7 +23,7 @@
 
 //C libraries --> attention, prioriser les librairies C++
 #include <cctype>
-#include <stdio.h> 
+// #include <stdio.h> 
 #include <unistd.h>
 
 //errors
