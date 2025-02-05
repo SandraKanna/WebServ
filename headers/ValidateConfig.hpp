@@ -37,9 +37,7 @@ private:
 	bool isValidPath(const std::string &path) const;
 	bool isValidIpAddress(const std::string &ip) const;
 	void validateRanges();
-	std::vector<std::string> parseRange(const std::string &value) const;
-	std::vector<int> parsePortRange(const std::string &value) const;
-	std::vector<long> parseLongRange(const std::string &value) const ;
+	std::vector<long> parseRange(const std::string &value) const;
 	
 	// Empecher l'assignation et l'init sans parametres
 	ValidateConfig();
