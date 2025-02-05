@@ -65,7 +65,7 @@ void ValidateConfig::validateRanges() {
 			const std::string &token = values[i];
 			if (token.find(':') != std::string::npos) {
 			// handle ranges	
-				std::vector<long> numbers = parseLongRange(token);
+				std::vector<long> numbers = parseRange(token);
 				for (size_t j = 0; j < numbers.size(); ++j) {
 					std::ostringstream oss;
 					oss << numbers[j];
@@ -86,27 +86,7 @@ void ValidateConfig::validateRanges() {
 
 // --------------  PARSING HELPERS ---------------- //
 
-std::vector<std::string> ValidateConfig::parseRange(const std::string &value) const {
-	std::vector<long> numbers = parseLongRange(value);
-	std::vector<std::string> result;
-	for (size_t i = 0; i < numbers.size(); ++i) {
-		std::ostringstream oss;
-		oss << numbers[i];
-		result.push_back(oss.str());
-	}
-	return (result);
-}
-
-std::vector<int> ValidateConfig::parsePortRange(const std::string &value) const {
-	std::vector<long> numbers = parseLongRange(value);
-	std::vector<int> result;
-	for (size_t i = 0; i < numbers.size(); ++i) {
-		result.push_back(static_cast<int>(numbers[i]));
-	}
-	return (result);
-}
-
-std::vector<long> ValidateConfig::parseLongRange(const std::string &value) const {
+std::vector<long> ValidateConfig::parseRange(const std::string &value) const {
 	std::vector<long> result;
 	size_t colonPos = value.find(':');
 	if (colonPos == std::string::npos) {
