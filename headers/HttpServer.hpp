@@ -3,34 +3,22 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/03 16:44:53 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/05 11:33:39 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
-#include <iostream>
-#include <fstream>
-#include <stdexcept>
-#include <cstring>
-#include <vector>
-#include <stdio.h>
-#include <map>
-#include <queue>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/socket.h>
-#include <sys/epoll.h>
-#include <netinet/in.h>
-#include <cerrno>
+#include "Style.hpp"
+#include "ValidateConfig.hpp"
 
 class HttpServer
 {
 public:
-	explicit HttpServer(const std::vector<u_int16_t> &ports);
+	explicit HttpServer(const ValidateConfig &Config);
 	~HttpServer();
 	
 	// demarrage du serveur
@@ -47,6 +35,7 @@ private:
 
 	std::vector<int> _server_fds;
 	std::vector<u_int16_t> _ports;
+	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
 
