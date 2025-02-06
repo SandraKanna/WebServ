@@ -6,13 +6,14 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/06 01:00:06 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/06 19:49:52 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include "Style.hpp"
+#include "../headers/HttpRequest.hpp"
 #include "ValidateConfig.hpp"
 #include "HttpResponse.hpp"
 
@@ -53,7 +54,6 @@ private:
 	void addToEpoll(int fd, int events);
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
-	std::string createHttpResponse(const std::string &content);
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);
