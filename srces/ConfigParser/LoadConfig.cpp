@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   LoadConfig.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:10:05 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/05 15:27:48 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/05 20:47:29 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,11 +37,11 @@ void LoadConfig::trim(std::string &str) const {
 	str = str.substr(start, end - start + 1);
 }
 
-std::map<std::string, std::vector<std::string> > LoadConfig::load() const {
-	std::map<std::string, std::vector<std::string> > configMap;
+MapString LoadConfig::load() const {
+	MapString configMap;
 	std::ifstream file(_filename.c_str());
 	if (!file.is_open())
-		throw std::runtime_error("No se pudo abrir el archivo de configuración: " + _filename);
+		throw std::runtime_error("Unable to open file: " + _filename);
 	
 	std::string line;
 	while (std::getline(file, line)) {
@@ -51,7 +51,7 @@ std::map<std::string, std::vector<std::string> > LoadConfig::load() const {
 		
 		size_t equalsPos = line.find('=');
 		if (equalsPos == std::string::npos)
-			throw std::runtime_error("Línea inválida en configuración: " + line);
+			throw std::runtime_error("Invalid line in config file: " + line);
 		
 		std::string key = line.substr(0, equalsPos);
 		std::string value = line.substr(equalsPos + 1);
@@ -63,7 +63,6 @@ std::map<std::string, std::vector<std::string> > LoadConfig::load() const {
 
 		// handle lists
 		if (value.size() >= 2 && value[0] == '{' && value[value.size() - 1] == '}') {
-			// Se quitan las llaves.
 			value = value.substr(1, value.size() - 2);
 			std::istringstream iss(value);
 			std::string token;

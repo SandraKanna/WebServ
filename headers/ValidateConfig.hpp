@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.hpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/05 15:27:02 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/05 20:49:53 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,7 @@ class ValidateConfig {
 	private:
 		MapString _rawConfig;
 		MapString _configOk;
-		std::map<std::string, std::vector<int> > _configOkInt;
+		MapInt _configOkInt;
 
 		void validate();
 		bool isValidPath(const std::string &path) const;

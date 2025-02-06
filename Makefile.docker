@@ -1,0 +1,41 @@
+DOCKER_IMAGE     = webserv-linux
+DOCKER_CONTAINER = webserv_container
+DOCKERFILE_PATH  = ./docker/Dockerfile
+DOCKER_PORTS     = 8080
+
+# ========================== Docker Commands ========================== #
+
+build:
+	@if [ -z "$(shell docker images -q $(DOCKER_IMAGE))" ]; then \
+		echo "🔧 Building Docker image..."; \
+		docker build --no-cache -t $(DOCKER_IMAGE) -f $(DOCKERFILE_PATH) .; \
+	else \
+		echo "✅ Docker image $(DOCKER_IMAGE) already exists."; \
+	fi
+
+start:
+	@echo "🚀 Starting webserv container..."
+	docker run -it --name $(DOCKER_CONTAINER) -p $(DOCKER_PORTS):$(DOCKER_PORTS) $(DOCKER_IMAGE)
+
+exec:
+	@echo "🖥️  Opening shell in running container..."
+	docker exec -it $(DOCKER_CONTAINER) bash
+
+stop:
+	@echo "🛑 Stopping webserv container..."
+	docker stop $(DOCKER_CONTAINER)
+
+clean:
+	@echo "🗑️ Removing webserv container..."
+	@docker rm $(DOCKER_CONTAINER) 2>/dev/null || true
+
+fclean: clean
+	@echo "🗑️ Removing Docker image..."
+	@docker rmi $(DOCKER_IMAGE) 2>/dev/null || true
+	@echo "🗑️ Removing unused resources and links..."
+	@docker system prune -af 2>/dev/null
+	@echo "✅ Cleanup complete!"
+
+re: fclean build start
+
+.PHONY: build start exec stop fclean clean re
