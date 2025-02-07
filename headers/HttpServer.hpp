@@ -6,14 +6,16 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/05 11:33:39 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/07 11:20:57 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include "Style.hpp"
+#include "HttpRequest.hpp"
 #include "ValidateConfig.hpp"
+#include "HttpResponse.hpp"
 
 class HttpServer
 {
@@ -34,14 +36,11 @@ private:
 	};
 
 	std::vector<int> _server_fds;
-	std::vector<u_int16_t> _ports;
 	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
 
 	std::map<int, ClientData> _client_data;
-	static const int MAX_EVENTS = 10;
-	static const int BUFFER_SIZE = 1024;
 	
 	void initializeSockets();
 	void handleEvents();
@@ -52,7 +51,6 @@ private:
 	void addToEpoll(int fd, int events);
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
-	std::string createHttpResponse(const std::string &content);
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);

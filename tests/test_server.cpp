@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   test_server.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/01/21 15:13:05 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/07 11:08:48 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,7 +67,7 @@ public:
 };
 
 int main() {
-    const int NUM_CLIENTS = 43;
+    const int NUM_CLIENTS = 1002;
     std::vector<TestClient> clients(NUM_CLIENTS);
     
     // Test 1: Connexions simultanées
