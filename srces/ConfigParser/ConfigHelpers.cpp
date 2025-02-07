@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 15:04:56 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 15:33:04 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,27 +19,9 @@ bool ValidateConfig::isValidPath(const std::string &path) const {
 	return (stat(path.c_str(), &buffer) == 0);
 }
 
-// validate classic format "xxx.xxx.xxx.xxx"
+// on n'accepte que localhost pour WebServ
 bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
-	std::string segments[4];
-	size_t pos = 0;
-	int segmentCount = 0;
-	size_t startPos = 0;
-	while ((pos = ip.find('.', startPos)) != std::string::npos && segmentCount < 4) {
-		segments[segmentCount++] = ip.substr(startPos, pos - startPos);
-		startPos = pos + 1;
-	}
-	if (segmentCount != 3) {
-		return (false);
-	}
-	segments[3] = ip.substr(startPos);
-	for (int i = 0; i < 4; ++i) {
-		int num = std::atoi(segments[i].c_str());
-		if (num < 0 || num > 255) {
-			return (false);
-		}
-	}
-	return (true);
+	return (ip == "127.0.0.1");
 }
 
 void ValidateConfig::validateRanges() {
