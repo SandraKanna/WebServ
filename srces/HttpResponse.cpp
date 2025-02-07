@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 18:10:42 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 18:46:43 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -103,8 +103,6 @@ void HttpResponse::handleRequest() {
 	}
 }
 
-// rajouter filename dans les parametres pour pouvoir envoyer le fichier pour telechargement:
-// headers += "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n";
 std::string HttpResponse::createResponse(const std::string& content, const std::string& contentType) {
 	char length[32];
 	sprintf(length, "%lu", content.length());
@@ -117,7 +115,6 @@ std::string HttpResponse::createResponse(const std::string& content, const std::
 	
 	return (headers + content);
 }
-
 
 std::string HttpResponse::getResponse() const {
 	return (_response);
@@ -166,6 +163,8 @@ void HttpResponse::handleGET() {
 	}
 }
 
+// rajouter filename dans les parametres pour pouvoir envoyer le fichier pour telechargement:
+// headers += "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n";
 void HttpResponse::handlePOST() {
 	// a rajouter dans le parsing:
 	// firstname (pour submit du html), 

@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 16:08:43 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 19:02:58 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <sstream>
 #include <fstream>
 #include <limits> // std::numeric_limits
+#include <algorithm>  // std::min std::max
 
 //C friendly libraries
 #include <cstdio> // sprintf
