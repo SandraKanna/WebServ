@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/06 23:45:14 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 11:18:07 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -109,9 +109,9 @@ std::string HttpResponse::createResponse(const std::string& content, const std::
 	headers += "Content-Type: " + contentType + "\r\n";
 	headers += "Content-Length: ";
 	headers += length;
-	headers += "\r\nConnection: close\r\n\r\n";
-
-	return headers + content;
+	headers += "\r\nConnection: keep-alive\r\n\r\n";
+	
+	return (headers + content);
 }
 
 
@@ -182,6 +182,7 @@ void HttpResponse::handlePOST() {
 		_statusCode = 405;
 	}
 	_response = createResponse(content, "text/html");
+	// headers += "\r\nConnection: close\r\n\r\n"; --> a rajouter dans la reponse pour le request POST
 
 }
 

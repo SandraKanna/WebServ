@@ -10,7 +10,7 @@ int main(int argc, char **argv) {
 	}
 	
 	try {
-		// read confif file and load raw data
+		// read config file and load raw data
 		LoadConfig loader(argv[1]);
 		std::map<std::string, std::vector<std::string> > rawConfig = loader.load();
 		// parse, validate and convert config data to the correct types

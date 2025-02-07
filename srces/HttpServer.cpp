@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/06 22:06:54 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 11:21:57 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,6 @@ HttpServer::HttpServer(const ValidateConfig &Config)
 	, _epoll_fd(-1)
 	, _running(false) {
 
-	_ports = _Config.getPorts();
 	initializeSockets();
 }
 
@@ -50,12 +49,12 @@ HttpServer::~HttpServer() {
 
 void HttpServer::initializeSockets() {
 	// Créer l'instance d'Epoll
-	_epoll_fd = epoll_create(MAX_EVENTS);
+	_epoll_fd = epoll_create(_Config.getInt("MAX_EVENTS"));
 	if (_epoll_fd < 0) {
 		throw ServerException("Failed to create Epoll");
 	}
 	// Create one socket per port
-	for (size_t i = 0; i < _ports.size(); ++i) {
+	for (size_t i = 0; i < _Config.getPorts().size(); ++i) {
 		int server_fd = socket(AF_INET, SOCK_STREAM, 0);
 		if (server_fd < 0) {
 			throw ServerException("Failed to create Socket");
@@ -76,7 +75,7 @@ void HttpServer::initializeSockets() {
 		memset(&address, 0, sizeof(address));
 		address.sin_family = AF_INET;
 		address.sin_addr.s_addr = INADDR_ANY;
-		address.sin_port = htons(_ports[i]);
+		address.sin_port = htons(_Config.getPorts()[i]);
 
 		if (bind(server_fd, (struct sockaddr*)&address, sizeof(address)) < 0) {
 			std::cerr << "Error: " << strerror(errno) << std::endl;
@@ -84,7 +83,7 @@ void HttpServer::initializeSockets() {
 			throw ServerException("Failed to bind the Socket");
 		}
 
-		if (listen(server_fd, SOMAXCONN) < 0)
+		if (listen(server_fd, _Config.getInt("MAX_CONNECTIONS")) < 0)
 			throw ServerException("Failed to start listening on the Socket");
 
 		// Ajouter le socket serveur au poll
@@ -113,8 +112,8 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 void HttpServer::start() {
 	_running = true;
 	std::cout << "Server is started on the port ";
-	for (size_t i = 0; i < _ports.size(); ++i) {
-		std::cout << _ports[i] << " ";
+	for (size_t i = 0; i < _Config.getPorts().size(); ++i) {
+		std::cout << _Config.getPorts()[i] << " ";
 	}
 	std::cout << std::endl;
 
@@ -123,8 +122,8 @@ void HttpServer::start() {
 }
 
 void HttpServer::handleEvents() {
-	struct epoll_event events[MAX_EVENTS];
-	int nfds = epoll_wait(_epoll_fd, events, MAX_EVENTS, -1);
+	struct epoll_event events[_Config.getInt("MAX_EVENTS")];
+	int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), -1);
 	if (nfds < 0) {
 		throw ServerException("Error during Epoll_wait");
 	}
@@ -181,12 +180,12 @@ void HttpServer::acceptClient(int server_fd) {
 }
 
 void HttpServer::handleClientRead(int fd) {
-    char buffer[BUFFER_SIZE];
+    char buffer[_Config.getInt("MAX_REQUEST_SIZE")];
     bool close_connection = false;
 
     for (;;) {
-        memset(buffer, 0, BUFFER_SIZE);
-        ssize_t bytes = recv(fd, buffer, BUFFER_SIZE - 1, 0);
+        memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
+        ssize_t bytes = recv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1, 0);
         if (bytes < 0) {
             if (errno != EWOULDBLOCK && errno != EAGAIN) {
                 close_connection = true;

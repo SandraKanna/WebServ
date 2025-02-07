@@ -3,17 +3,17 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/06 19:49:52 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 11:20:57 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include "Style.hpp"
-#include "../headers/HttpRequest.hpp"
+#include "HttpRequest.hpp"
 #include "ValidateConfig.hpp"
 #include "HttpResponse.hpp"
 
@@ -36,14 +36,11 @@ private:
 	};
 
 	std::vector<int> _server_fds;
-	std::vector<u_int16_t> _ports;
 	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
 
 	std::map<int, ClientData> _client_data;
-	static const int MAX_EVENTS = 10;
-	static const int BUFFER_SIZE = 1024;
 	
 	void initializeSockets();
 	void handleEvents();
