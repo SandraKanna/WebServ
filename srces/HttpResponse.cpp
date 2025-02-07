@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 11:18:07 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/07 17:04:38 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -61,8 +61,12 @@
 	}
 */
 
-HttpResponse::HttpResponse(const MapString& requestParams, const std::string &WebsiteDir)
-	: _requestParams(requestParams), _staticPath(WebsiteDir), _statusCode(200), _response("") {
+HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir)
+	: _Config(Config)
+	, _requestParams(requestParams)
+	, _staticPath(WebsiteDir)
+	, _statusCode(200)
+	, _response("") {
 	
 	// std::cerr << "Debug in constructor HTTP response:\n";
 	// for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
@@ -83,7 +87,7 @@ HttpResponse::~HttpResponse() {}
 
 void HttpResponse::handleRequest() {
 	std::string method = _requestParams.at("Method")[0];
-	
+	// pas de switch case car on traite de strings
 	if (method == "GET") {
 		handleGET();
 	} else if (method == "POST") {
@@ -212,33 +216,33 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = readFile(_staticPath + "/errorPages/error401.html");
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_401")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
 			break;
 		case 404:
-			content = readFile(_staticPath + "/errorPages/error404.html");
+		content = readFile(_staticPath + _Config.getString("ERROR_PAGES_404")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>404 Not Found</h1></body></html>";
 			}
 			break;
+		case 405:
+		content = readFile(_staticPath + _Config.getString("ERROR_PAGES_405")[1]);
+			if (content.empty()) {
+				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
+			}
+			break;
 		case 418:
-			content = readFile(_staticPath + "/errorPages/error418.html");
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
 			break;
 		case 500:
-			content = readFile(_staticPath + "/errorPages/error500.html");
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_500")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>500 Internal Server Error</h1></body></html>";
-			}
-			break;
-		case 405:
-			content = readFile(_staticPath + "/errorPages/error405.html");
-			if (content.empty()) {
-				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
 			break;
 		default:

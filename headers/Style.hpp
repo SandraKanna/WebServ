@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 13:50:55 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 16:08:43 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,3 +47,12 @@
 // ------------------- Alias & macros ------------------- //
 typedef std::map<std::string, std::vector<std::string> > MapString;
 typedef std::map<std::string, std::vector<int> > MapInt;
+
+// ------------------- Lists ------------------- //
+enum HttpMethod {
+    HTTP_GET,
+    HTTP_POST,
+    HTTP_PUT,
+    HTTP_DELETE,
+    HTTP_UNKNOWN
+};

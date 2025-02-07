@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 15:04:13 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 16:35:24 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -222,7 +222,7 @@ void HttpServer::handleClientRead(int fd) {
                 currentRequestParams[it->first].push_back(it->second);
             }
 			
-			HttpResponse response(currentRequestParams, "./siteWebCss");
+			HttpResponse response(_Config, currentRequestParams, "./siteWebCss");
 			
 			std::cerr << "Debug: Response for " << request.method << " request to " << request.path << ":\n";
 			std::istringstream iss(response.getResponse());

@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 15:33:04 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 15:38:25 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,10 +36,9 @@ void ValidateConfig::validateRanges() {
 				break;
 			}
 		}
-		if (!hasRange)
+		if (!hasRange) {
 			continue;
-		
-		// if there's a range, expand
+		}
 		std::vector<std::string> expandedValues;
 		std::vector<int> numericValues;
 		
@@ -101,7 +100,6 @@ void ValidateConfig::validatePorts() {
         for (size_t j = 0; j < rangePorts.size(); ++j) {
             int port = rangePorts[j];
             // ignore invalid ports, only push the valid ones
-			
             if (port >= 1024 && port <= 65535) {
                 validPorts.push_back(port);
                 std::ostringstream oss;
