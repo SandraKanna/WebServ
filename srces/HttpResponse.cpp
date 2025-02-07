@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 17:04:38 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 18:10:42 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -180,10 +180,10 @@ void HttpResponse::handlePOST() {
 		content += "</body></html>";
 		_statusCode = 200;
 	} else {
-		content = getErrorPage(405);
+		content = getErrorPage(500);
 		content += "<a href=\"/index.html\">Back</a>";
 		content += "</body></html>";
-		_statusCode = 405;
+		_statusCode = 500;
 	}
 	_response = createResponse(content, "text/html");
 	// headers += "\r\nConnection: close\r\n\r\n"; --> a rajouter dans la reponse pour le request POST
@@ -216,37 +216,43 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_401")[1]);
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_401_1")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
 			break;
 		case 404:
-		content = readFile(_staticPath + _Config.getString("ERROR_PAGES_404")[1]);
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_404")[1]);
+			// std::cerr << "Debug page 404 path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
 			if (content.empty()) {
 				content = "<html><body><h1>404 Not Found</h1></body></html>";
 			}
 			break;
 		case 405:
-		content = readFile(_staticPath + _Config.getString("ERROR_PAGES_405")[1]);
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_405")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
 			break;
 		case 418:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418")[1]);
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_1")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
 			break;
 		case 500:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_500")[1]);
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_500")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>500 Internal Server Error</h1></body></html>";
 			}
 			break;
 		default:
-			content = "<html><body><h1>Unknown Error</h1></body></html>";
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_2")[1]);
+			// std::cerr << "Debug default page path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
+			if (content.empty()) {
+				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
+			}
+			// content = "<html><body><h1>Unknown Error</h1></body></html>";
 	}
 	return (content);
 }
