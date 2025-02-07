@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 11:21:57 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/07 15:04:13 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,9 +78,9 @@ void HttpServer::initializeSockets() {
 		address.sin_port = htons(_Config.getPorts()[i]);
 
 		if (bind(server_fd, (struct sockaddr*)&address, sizeof(address)) < 0) {
-			std::cerr << "Error: " << strerror(errno) << std::endl;
+			std::cerr << "Error: " << strerror(errno) << " on port " << _Config.getPorts()[i] << std::endl;
 			close(server_fd);
-			throw ServerException("Failed to bind the Socket");
+			continue; // ignorer les ports qui ne sont pas disponibles et traiter le suivant
 		}
 
 		if (listen(server_fd, _Config.getInt("MAX_CONNECTIONS")) < 0)

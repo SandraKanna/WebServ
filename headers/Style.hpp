@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/05 23:22:33 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 13:50:55 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,7 +42,7 @@
 #include <netinet/in.h>
 #include <sys/select.h> // FD_SETSIZE
 #include <sys/stat.h> // to check if path exists
-#include <unistd.h>
+#include <unistd.h> // for socket(AF_INET, SOCK_STREAM, 0);
 
 // ------------------- Alias & macros ------------------- //
 typedef std::map<std::string, std::vector<std::string> > MapString;

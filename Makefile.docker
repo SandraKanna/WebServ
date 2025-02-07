@@ -1,7 +1,6 @@
 DOCKER_IMAGE     = webserv-linux
 DOCKER_CONTAINER = webserv_container
 DOCKERFILE_PATH  = ./docker/Dockerfile
-DOCKER_PORTS     = 8080
 
 # ========================== Docker Commands ========================== #
 
@@ -15,8 +14,11 @@ build:
 
 start:
 	@echo "🚀 Starting webserv container..."
-	docker run -it --name $(DOCKER_CONTAINER) -p $(DOCKER_PORTS):$(DOCKER_PORTS) $(DOCKER_IMAGE)
-
+	@docker run -it --name $(DOCKER_CONTAINER) \
+			-p 8080:8080 \
+			-p 4242:4242 \
+			-p 8180:8180 \
+			$(DOCKER_IMAGE)
 exec:
 	@echo "🖥️  Opening shell in running container..."
 	docker exec -it $(DOCKER_CONTAINER) bash
