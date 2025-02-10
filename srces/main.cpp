@@ -8,7 +8,7 @@ void printCurrentDateTime(std::ofstream &logFile) {
     std::time_t now = std::time(NULL);
     std::tm* localTime = std::localtime(&now);
 
-    logFile << "	" << (localTime->tm_mday < 10 ? "0" : "") << localTime->tm_mday << "/"
+    logFile << std::endl << "	" << (localTime->tm_mday < 10 ? "0" : "") << localTime->tm_mday << "/"
             << (localTime->tm_mon + 1 < 10 ? "0" : "") << (localTime->tm_mon + 1) << "/"
             << (localTime->tm_year + 1900) << " "
             << (localTime->tm_hour < 10 ? "0" : "") << localTime->tm_hour << ":"
@@ -32,21 +32,22 @@ int main(int argc, char **argv) {
 		
 		
 		//
-		filePath = config.getString("ERROR_LOG");
+		filePath = config.getString("ACCESS_LOG");
 		std::string dirPath = filePath.substr(0, filePath.find_last_of("/"));
 		
 		if (access(dirPath.c_str(), F_OK) == -1)
-			mkdir(dirPath.c_str(), 0755);
+		mkdir(dirPath.c_str(), 0755);
 		
 		if (access(filePath.c_str(), F_OK) == -1)
 			std::ofstream file(filePath.c_str());
-
-		filePath = config.getString("ACCESS_LOG");
+		
+		std::ofstream file(filePath.c_str(), std::ios::app);
+		printCurrentDateTime(file);
+		std::cerr.rdbuf(file.rdbuf());
+		
+		filePath = config.getString("ERROR_LOG");
 		if (access(filePath.c_str(), F_OK) == -1)
 			std::ofstream file(filePath.c_str());
-
-		std::ofstream file(filePath.c_str());
-		std::cerr.rdbuf(file.rdbuf());
 		//
 
 
@@ -59,7 +60,7 @@ int main(int argc, char **argv) {
 		std::ofstream logFile(filePath.c_str(), std::ios::app);
 		if (logFile) {
 			printCurrentDateTime(logFile);
-			logFile << "Error: " << e.what() << std::endl << std::endl;
+			logFile << "Error: " << e.what() << std::endl;
 		}
 		return (1);
 	}
