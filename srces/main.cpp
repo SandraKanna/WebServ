@@ -2,12 +2,27 @@
 #include "LoadConfig.hpp"
 #include "ValidateConfig.hpp"
 #include "HttpResponse.hpp"
+#include <ctime>
+
+void printCurrentDateTime(std::ofstream &logFile) {
+    std::time_t now = std::time(NULL);
+    std::tm* localTime = std::localtime(&now);
+
+    logFile << "	" << (localTime->tm_mday < 10 ? "0" : "") << localTime->tm_mday << "/"
+            << (localTime->tm_mon + 1 < 10 ? "0" : "") << (localTime->tm_mon + 1) << "/"
+            << (localTime->tm_year + 1900) << " "
+            << (localTime->tm_hour < 10 ? "0" : "") << localTime->tm_hour << ":"
+            << (localTime->tm_min < 10 ? "0" : "") << localTime->tm_min << ":"
+            << (localTime->tm_sec < 10 ? "0" : "") << localTime->tm_sec
+            << std::endl;
+}
 
 int main(int argc, char **argv) {
 	if (argc != 2) {
 		std::cerr << "Usage: " << argv[0] << " <config_file.conf>" << std::endl;
 		return (1);
 	}
+	std::string filePath;
 	try {
 		// read config file and load raw data
 		LoadConfig loader(argv[1]);
@@ -17,29 +32,21 @@ int main(int argc, char **argv) {
 		
 		
 		//
-		std::string filePath = config.getString("ERROR_LOG");
+		filePath = config.getString("ERROR_LOG");
 		std::string dirPath = filePath.substr(0, filePath.find_last_of("/"));
-
-		if (access(dirPath.c_str(), F_OK) == -1) {
-			std::cout << "Le repertoire '" << dirPath << "' n'existe pas. Creation en cours..." << std::endl;
-			if (mkdir(dirPath.c_str(), 0755) == 0) {
-				std::cout << "Repertoire cree avec succes" << dirPath << std::endl;
-			} else {
-				std::cerr << "Erreur lors de la creation du repertoire" << std::endl;
-				return 1;
-			}
-		}
-
-		if (access(filePath.c_str(), F_OK) == -1) {
+		
+		if (access(dirPath.c_str(), F_OK) == -1)
+			mkdir(dirPath.c_str(), 0755);
+		
+		if (access(filePath.c_str(), F_OK) == -1)
 			std::ofstream file(filePath.c_str());
-			if (file) {
-				std::cout << "Fichier cree avec succes" << filePath << std::endl;
-			} else {
-				std::cerr << "Erreur lors de la creation du fichier" << std::endl;
-			}
-		} else {
-			std::cout << "Le fichier existe deja" << std::endl;
-		}
+
+		filePath = config.getString("ACCESS_LOG");
+		if (access(filePath.c_str(), F_OK) == -1)
+			std::ofstream file(filePath.c_str());
+
+		std::ofstream file(filePath.c_str());
+		std::cerr.rdbuf(file.rdbuf());
 		//
 
 
@@ -49,11 +56,10 @@ int main(int argc, char **argv) {
 	}
 	catch (const std::exception &e) {
 
-		std::ofstream logFile("home/jpeter/Desktop/WebServ/LogFiles/error.log", std::ios::app);
+		std::ofstream logFile(filePath.c_str(), std::ios::app);
 		if (logFile) {
-			logFile << "Error: " << e.what() << std::endl;
-		} else {
-			std::cerr << "Impossible d'écrire dans le fichier de log !" << std::endl;
+			printCurrentDateTime(logFile);
+			logFile << "Error: " << e.what() << std::endl << std::endl;
 		}
 		return (1);
 	}
