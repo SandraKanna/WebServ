@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigHelpers.cpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/05 14:03:00 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/07 15:38:25 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,27 +19,9 @@ bool ValidateConfig::isValidPath(const std::string &path) const {
 	return (stat(path.c_str(), &buffer) == 0);
 }
 
-	// validate classic format "xxx.xxx.xxx.xxx"
+// on n'accepte que localhost pour WebServ
 bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
-	std::string segments[4];
-	size_t pos = 0;
-	int segmentCount = 0;
-	size_t startPos = 0;
-	while ((pos = ip.find('.', startPos)) != std::string::npos && segmentCount < 4) {
-		segments[segmentCount++] = ip.substr(startPos, pos - startPos);
-		startPos = pos + 1;
-	}
-	if (segmentCount != 3) {
-		return (false);
-	}
-	segments[3] = ip.substr(startPos);
-	for (int i = 0; i < 4; ++i) {
-		int num = std::atoi(segments[i].c_str());
-		if (num < 0 || num > 255) {
-			return (false);
-		}
-	}
-	return (true);
+	return (ip == "127.0.0.1");
 }
 
 void ValidateConfig::validateRanges() {
@@ -54,10 +36,9 @@ void ValidateConfig::validateRanges() {
 				break;
 			}
 		}
-		if (!hasRange)
+		if (!hasRange) {
 			continue;
-		
-		// if there's a range, expand
+		}
 		std::vector<std::string> expandedValues;
 		std::vector<int> numericValues;
 		
@@ -82,6 +63,58 @@ void ValidateConfig::validateRanges() {
 		_configOk[key] = expandedValues;
 		_configOkInt[key] = numericValues;
 	}
+}
+
+// le faire plutot dans HttpServer car etat des ports peut changer avant d'init sockets dans HttpServer
+// bool ValidateConfig::isPortAvailable(int port) const {
+// 	int sock = socket(AF_INET, SOCK_STREAM, 0);
+// 	if (sock < 0) {
+// 		return (false);
+// 	}
+// 	struct sockaddr_in addr;
+// 	addr.sin_family = AF_INET;
+// 	addr.sin_addr.s_addr = INADDR_ANY;
+// 	addr.sin_port = htons(port);
+// 	int res = bind(sock, (struct sockaddr *)&addr, sizeof(addr));
+// 	close(sock);
+// 	return (res == 0);
+// }
+
+void ValidateConfig::validatePorts() {
+    MapString::iterator it = _configOk.find("PORTS");
+    if (it == _configOk.end() || it->second.empty()) {
+        throw std::runtime_error("The key PORTS should exist and have at least one value.");
+    }
+    std::vector<int> validPorts;
+    std::vector<std::string> validPortsStr;
+    
+    for (size_t i = 0; i < it->second.size(); ++i) {
+        const std::string& token = it->second[i];
+        std::vector<int> rangePorts;
+		char* endptr;
+        long port = std::strtol(token.c_str(), &endptr, 10);
+		if (*endptr == '\0') {
+			rangePorts.push_back(static_cast<int>(port));
+		}
+
+        for (size_t j = 0; j < rangePorts.size(); ++j) {
+            int port = rangePorts[j];
+            // ignore invalid ports, only push the valid ones
+            if (port >= 1024 && port <= 65535) {
+                validPorts.push_back(port);
+                std::ostringstream oss;
+                oss << port;
+                validPortsStr.push_back(oss.str());
+            }
+        }
+    }
+	
+    if (validPorts.empty()) {
+        throw std::runtime_error("No valid PORTS in the config file.");
+    }
+	// store only valid ports in the config map
+    _configOk["PORTS"] = validPortsStr;
+    _configOkInt["PORTS"] = validPorts;
 }
 
 // --------------  PARSING HELPERS ---------------- //

@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/06 20:04:13 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 15:03:00 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,6 +36,8 @@ class ValidateConfig {
 		void validate();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
+		// bool isPortAvailable(int port) const;
+		void validatePorts();
 		void validateRanges();
 		std::vector<long> parseRange(const std::string &value) const;
 		

@@ -6,21 +6,23 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/06 21:01:15 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 16:39:59 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include "Style.hpp"
+#include "ValidateConfig.hpp"
 
 class HttpResponse {
 public:
-	explicit HttpResponse(const MapString& requestParams, const std::string& WebsiteDir);
+	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir);
 	~HttpResponse();
 	std::string getResponse() const;
 
 private:
+	ValidateConfig _Config;	
 	MapString _requestParams;
 	std::string _staticPath;
 	int _statusCode;

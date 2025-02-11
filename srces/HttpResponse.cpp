@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 11:18:07 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/10 12:36:06 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,10 +59,17 @@
 		{"Query-String", {"id=12345"}},  // resource a supprimer
 		{"Authorization", {"Bearer <token>"}}
 	}
+
+	redirections
+	https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/300
 */
 
-HttpResponse::HttpResponse(const MapString& requestParams, const std::string &WebsiteDir)
-	: _requestParams(requestParams), _staticPath(WebsiteDir), _statusCode(200), _response("") {
+HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir)
+	: _Config(Config)
+	, _requestParams(requestParams)
+	, _staticPath(WebsiteDir)
+	, _statusCode(200)
+	, _response("") {
 	
 	// std::cerr << "Debug in constructor HTTP response:\n";
 	// for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
@@ -83,7 +90,7 @@ HttpResponse::~HttpResponse() {}
 
 void HttpResponse::handleRequest() {
 	std::string method = _requestParams.at("Method")[0];
-	
+	// pas de switch case car on traite de strings
 	if (method == "GET") {
 		handleGET();
 	} else if (method == "POST") {
@@ -99,8 +106,6 @@ void HttpResponse::handleRequest() {
 	}
 }
 
-// rajouter filename dans les parametres pour pouvoir envoyer le fichier pour telechargement:
-// headers += "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n";
 std::string HttpResponse::createResponse(const std::string& content, const std::string& contentType) {
 	char length[32];
 	sprintf(length, "%lu", content.length());
@@ -113,7 +118,6 @@ std::string HttpResponse::createResponse(const std::string& content, const std::
 	
 	return (headers + content);
 }
-
 
 std::string HttpResponse::getResponse() const {
 	return (_response);
@@ -162,6 +166,8 @@ void HttpResponse::handleGET() {
 	}
 }
 
+// rajouter filename dans les parametres pour pouvoir envoyer le fichier pour telechargement:
+// headers += "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n";
 void HttpResponse::handlePOST() {
 	// a rajouter dans le parsing:
 	// firstname (pour submit du html), 
@@ -176,10 +182,10 @@ void HttpResponse::handlePOST() {
 		content += "</body></html>";
 		_statusCode = 200;
 	} else {
-		content = getErrorPage(405);
+		content = getErrorPage(500);
 		content += "<a href=\"/index.html\">Back</a>";
 		content += "</body></html>";
-		_statusCode = 405;
+		_statusCode = 500;
 	}
 	_response = createResponse(content, "text/html");
 	// headers += "\r\nConnection: close\r\n\r\n"; --> a rajouter dans la reponse pour le request POST
@@ -212,37 +218,43 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = readFile(_staticPath + "/errorPages/error401.html");
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_401_1")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
 			break;
 		case 404:
-			content = readFile(_staticPath + "/errorPages/error404.html");
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_404")[1]);
+			// std::cerr << "Debug page 404 path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
 			if (content.empty()) {
 				content = "<html><body><h1>404 Not Found</h1></body></html>";
 			}
 			break;
+		case 405:
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_405")[1]);
+			if (content.empty()) {
+				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
+			}
+			break;
 		case 418:
-			content = readFile(_staticPath + "/errorPages/error418.html");
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_1")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
 			break;
 		case 500:
-			content = readFile(_staticPath + "/errorPages/error500.html");
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_500")[1]);
 			if (content.empty()) {
 				content = "<html><body><h1>500 Internal Server Error</h1></body></html>";
 			}
 			break;
-		case 405:
-			content = readFile(_staticPath + "/errorPages/error405.html");
-			if (content.empty()) {
-				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
-			}
-			break;
 		default:
-			content = "<html><body><h1>Unknown Error</h1></body></html>";
+			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_2")[1]);
+			// std::cerr << "Debug default page path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
+			if (content.empty()) {
+				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
+			}
+			// content = "<html><body><h1>Unknown Error</h1></body></html>";
 	}
 	return (content);
 }

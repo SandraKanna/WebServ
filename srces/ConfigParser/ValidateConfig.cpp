@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/06 20:04:06 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/07 14:27:38 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,28 +32,16 @@ void ValidateConfig::validate() {
 	// --- Required: check general ranges are correct ---
 	validateRanges();
 
-	// --- Required: PORTS ---
-	if (_configOk.find("PORTS") == _configOk.end() || _configOk["PORTS"].empty()) {
-        throw std::runtime_error("The key PORTS should exist and have at least one value.");
-    }
-    {
-        std::vector<int> ports = _configOkInt["PORTS"];
-        for (size_t i = 0; i < ports.size(); ++i) {
-            if (ports[i] < 0 || ports[i] > 65535) {
-                std::ostringstream oss;
-                oss << "Port value out of range: " << ports[i];
-                throw std::runtime_error(oss.str());
-            }
-        }
-    }
+	// --- Required: check valid PORTS ---
+	validatePorts();
 
-	// --- Required: DOCUMENT_ROOT ---
+	// --- Required: DOCUMENT_ROOT has valid path ---
 	MapString::iterator it = _configOk.find("DOCUMENT_ROOT");
 	if (it == _configOk.end() || it->second.empty() || !isValidPath(it->second[0])) {
 		throw std::runtime_error("DOCUMENT_ROOT is not defined or the path does not exist.");
 	}
 	
-	// --- Required: MAX_CONNECTIONS ---
+	// --- Required: MAX_CONNECTIONS need to be defined ---
 	it = _configOk.find("MAX_CONNECTIONS");
 	if (it == _configOk.end() || it->second.empty()) {
 		// Assign default value if not defined
@@ -73,7 +61,7 @@ void ValidateConfig::validate() {
 		}
 	}
 	
-	// --- Required: IP ---
+	// --- Required: valid IP address ---
 	it = _configOk.find("IP_ADDRESS");
 	if (it->second.empty() || !isValidIpAddress(it->second[0])) {
 		throw std::runtime_error("Invalid format for IP_ADDRESS");

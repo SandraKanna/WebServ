@@ -3,14 +3,14 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 11:21:57 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/07 19:22:43 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../headers/HttpServer.hpp"
+#include "HttpServer.hpp"
 
 
 class ServerException : public std::exception {
@@ -78,9 +78,9 @@ void HttpServer::initializeSockets() {
 		address.sin_port = htons(_Config.getPorts()[i]);
 
 		if (bind(server_fd, (struct sockaddr*)&address, sizeof(address)) < 0) {
-			std::cerr << "Error: " << strerror(errno) << std::endl;
+			std::cerr << "Error: " << strerror(errno) << " on port " << _Config.getPorts()[i] << std::endl;
 			close(server_fd);
-			throw ServerException("Failed to bind the Socket");
+			continue; // ignorer les ports qui ne sont pas disponibles et traiter le suivant
 		}
 
 		if (listen(server_fd, _Config.getInt("MAX_CONNECTIONS")) < 0)
@@ -180,49 +180,49 @@ void HttpServer::acceptClient(int server_fd) {
 }
 
 void HttpServer::handleClientRead(int fd) {
-    char buffer[_Config.getInt("MAX_REQUEST_SIZE")];
-    bool close_connection = false;
+	char buffer[_Config.getInt("MAX_REQUEST_SIZE")];
+	bool close_connection = false;
 
-    for (;;) {
-        memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
-        ssize_t bytes = recv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1, 0);
-        if (bytes < 0) {
-            if (errno != EWOULDBLOCK && errno != EAGAIN) {
-                close_connection = true;
-            }
-            break;
-        }
-        else if (bytes == 0) {
-            close_connection = true;
-            break;
-        }
+	for (;;) {
+		memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
+		ssize_t bytes = recv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1, 0);
+		if (bytes < 0) {
+			if (errno != EWOULDBLOCK && errno != EAGAIN) {
+				close_connection = true;
+			}
+			break;
+		}
+		else if (bytes == 0) {
+			close_connection = true;
+			break;
+		}
 
-        _client_data[fd].read_buffer.append(buffer, bytes);
+		_client_data[fd].read_buffer.append(buffer, bytes);
 
-        if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
-            HttpRequest request = parseHttpRequest(_client_data[fd].read_buffer);
+		if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
+			HttpRequest request = parseHttpRequest(_client_data[fd].read_buffer);
 
-            std::cerr << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
-            std::cerr << "Method: " << request.method << std::endl;
-            std::cerr << "Path: " << request.path << std::endl;
-            std::cerr << "Version: " << request.version << std::endl;
-            std::cerr << "Headers:" << std::endl;
-            for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
-                std::cerr << "  " << it->first << ": " << it->second << std::endl;
-            }
-            // std::cerr << "Body:" << std::endl << request.body << std::endl;
-            std::cerr << "================================================================\n" << std::endl;
-            
-			MapString currentRequestParams;
-            currentRequestParams["Method"].push_back(request.method);
-            currentRequestParams["Path"].push_back(request.path);
-            currentRequestParams["Version"].push_back(request.version);
-            for (std::map<std::string, std::string>::const_iterator it = request.headers.begin();
-                 it != request.headers.end(); ++it) {
-                currentRequestParams[it->first].push_back(it->second);
-            }
+			std::cerr << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
+			std::cerr << "Method: " << request.method << std::endl;
+			std::cerr << "Path: " << request.path << std::endl;
+			std::cerr << "Version: " << request.version << std::endl;
+			std::cerr << "Headers:" << std::endl;
+			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
+				std::cerr << "  " << it->first << ": " << it->second << std::endl;
+			}
+			// std::cerr << "Body:" << std::endl << request.body << std::endl;
+			std::cerr << "================================================================\n" << std::endl;
 			
-			HttpResponse response(currentRequestParams, "./siteWebCss");
+			MapString currentRequestParams;
+			currentRequestParams["Method"].push_back(request.method);
+			currentRequestParams["Path"].push_back(request.path);
+			currentRequestParams["Version"].push_back(request.version);
+			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin();
+				 it != request.headers.end(); ++it) {
+				currentRequestParams[it->first].push_back(it->second);
+			}
+			
+			HttpResponse response(_Config, currentRequestParams, "./siteWebCss");
 			
 			std::cerr << "Debug: Response for " << request.method << " request to " << request.path << ":\n";
 			std::istringstream iss(response.getResponse());
@@ -234,21 +234,21 @@ void HttpServer::handleClientRead(int fd) {
 			}
 			std::cerr << "\n[continues...]" << std::endl;
 
-            queueResponse(fd, response.getResponse());
-            _client_data[fd].read_buffer.clear();
-        }
-    }
+			queueResponse(fd, response.getResponse());
+			_client_data[fd].read_buffer.clear();
+		}
+	}
 
-    if (close_connection) {
-        removeClient(fd);
-        return;
-    }
+	if (close_connection) {
+		removeClient(fd);
+		return;
+	}
 }
-
 
 void HttpServer::handleClientWrite(int fd) {
 	ClientData &client = _client_data[fd];
-
+	// Limiter la quantite de bytes a envoyer
+	// int bufferSize = _Config.getInt("BUFFER_SIZE");
 	while (!client.write_queue.empty()) {
 		std::string &data = client.write_queue.front();
 		ssize_t bytes = send(fd, data.c_str(), data.length(), 0);
