@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/11 11:25:49 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/11 15:51:02 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -200,31 +200,46 @@ void HttpServer::handleClientRead(int fd) {
 		_client_data[fd].read_buffer.append(buffer, bytes);
 
 		if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
-			HttpRequest request = parseHttpRequest(_client_data[fd].read_buffer);
+			ClientRequest Client(_client_data[fd].read_buffer);
 
-			std::cerr << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
-			std::cerr << "Method: " << request.method << std::endl;
-			std::cerr << "Path: " << request.path << std::endl;
-			std::cerr << "Version: " << request.version << std::endl;
-			std::cerr << "Headers:" << std::endl;
-			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
-				std::cerr << "  " << it->first << ": " << it->second << std::endl;
+			std::clog << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
+			std::clog << "Method: " << Client.getMethod() << std::endl;
+			std::clog << "Path: " << Client.getPath() << std::endl;
+			std::clog << "Version: " << Client.getVersion() << std::endl;
+			std::clog << "Headers:" << std::endl;
+			MapString headers = Client.getHeaders();
+			for (MapString::const_iterator it = headers.begin(); it != headers.end(); ++it) {
+				std::clog << "  " << it->first << ": ";
+				std::vector<std::string> values = it->second;
+				for (size_t i = 0; i < values.size(); ++i) {
+					std::clog << values[i];
+					if (i != values.size() - 1)
+						std::clog << ", ";
+				}
+				std::clog << std::endl;
 			}
-			std::cerr << "Body:" << std::endl << request.body << std::endl;
-			std::cerr << "================================================================\n" << std::endl;
+			// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
+			std::clog << "================================================================\n" << std::endl;
+			ClientRequest ClientValidated(Client);
 			
 			MapString currentRequestParams;
-			currentRequestParams["Method"].push_back(request.method);
-			currentRequestParams["Path"].push_back(request.path);
-			currentRequestParams["Version"].push_back(request.version);
-			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin();
-				 it != request.headers.end(); ++it) {
-				currentRequestParams[it->first].push_back(it->second);
+			currentRequestParams["Method"].push_back(ClientValidated.getMethod());
+			currentRequestParams["Path"].push_back(ClientValidated.getPath());
+			currentRequestParams["Version"].push_back(ClientValidated.getVersion());
+			
+			MapString newHeaders = ClientValidated.getHeaders();
+			for (MapString::const_iterator it = newHeaders.begin(); it != newHeaders.end(); ++it) {
+				std::clog << "  " << it->first << ": ";
+				std::vector<std::string> values = it->second;
+				for (size_t i = 0; i < values.size(); ++i) {
+					currentRequestParams[it->first].push_back(values[i]);
+				}
 			}
+			currentRequestParams["Body"].push_back(ClientValidated.getBody());
 			
 			HttpResponse response(_Config, currentRequestParams, "./siteWebCss");
 			
-			std::cerr << "Debug: Response for " << request.method << " request to " << request.path << ":\n";
+			std::cerr << "Debug: Response for " << ClientValidated.getMethod() << " request to " << ClientValidated.getPath() << ":\n";
 			std::istringstream iss(response.getResponse());
 			std::string line;
 			int count = 0;
