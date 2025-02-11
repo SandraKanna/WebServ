@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 19:22:43 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/11 11:25:49 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -210,7 +210,7 @@ void HttpServer::handleClientRead(int fd) {
 			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
 				std::cerr << "  " << it->first << ": " << it->second << std::endl;
 			}
-			// std::cerr << "Body:" << std::endl << request.body << std::endl;
+			std::cerr << "Body:" << std::endl << request.body << std::endl;
 			std::cerr << "================================================================\n" << std::endl;
 			
 			MapString currentRequestParams;
@@ -248,21 +248,24 @@ void HttpServer::handleClientRead(int fd) {
 void HttpServer::handleClientWrite(int fd) {
 	ClientData &client = _client_data[fd];
 	// Limiter la quantite de bytes a envoyer
-	// int bufferSize = _Config.getInt("BUFFER_SIZE");
+	const size_t PACKET_SIZE = _Config.getInt("MAX_PACKET_SIZE");
 	while (!client.write_queue.empty()) {
 		std::string &data = client.write_queue.front();
-		ssize_t bytes = send(fd, data.c_str(), data.length(), 0);
-		if (bytes < 0) {
-			if (errno != EWOULDBLOCK || errno != EAGAIN)
+		while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
+			size_t to_send = std::min(data.length(), PACKET_SIZE);
+			ssize_t bytes = send(fd, data.c_str(), to_send, 0);
+			if (bytes < 0) {
+				if (errno == EWOULDBLOCK || errno == EAGAIN)
+					return; //Rien de grave, on reviendra plus tard
+				removeClient(fd);
 				return;
-			removeClient(fd);
-			return;
+			}
+			if (bytes == 0) { // La connexion a ete fermee par le client
+				removeClient(fd);
+				return;
+			}
+			data.erase(0, bytes); // On supprime les bytes envoyes
 		}
-		if (static_cast<size_t>(bytes) < data.length()) {
-			data = data.substr(bytes);
-			return;
-		}
-
 		client.write_queue.pop();
 	}
 	// Plus rien a ecrire, revenir en mode lecture
