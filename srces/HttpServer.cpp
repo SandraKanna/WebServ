@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 08:40:09 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 12:34:40 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,7 +42,7 @@ void HttpServer::stop() {
 			_server_fds[i] = -1;
 		}
 	}
-	std::clog << "Server is stopped properly" << std::endl;
+	std::cerr << std::endl << YELLOW << "Server is stopped properly" << DEFAULT << std::endl;
 }
 
 
@@ -64,6 +64,9 @@ HttpServer::~HttpServer() {
 }
 
 void HttpServer::initializeSockets() {
+	// Creation d'une liste de ports OK
+	std::vector<u_int16_t> portsOK;
+	
 	// Créer l'instance d'Epoll
 	_epoll_fd = epoll_create(_Config.getInt("MAX_EVENTS"));
 	if (_epoll_fd < 0) {
@@ -92,10 +95,11 @@ void HttpServer::initializeSockets() {
 		address.sin_family = AF_INET;
 		address.sin_addr.s_addr = INADDR_ANY;
 		address.sin_port = htons(_Config.getPorts()[i]);
-
+		portsOK.push_back(_Config.getPorts()[i]);
 		if (bind(server_fd, (struct sockaddr*)&address, sizeof(address)) < 0) {
 			std::cerr << "Error: " << strerror(errno) << " on port " << _Config.getPorts()[i] << std::endl;
 			close(server_fd);
+			portsOK.pop_back();
 			continue; // ignorer les ports qui ne sont pas disponibles et traiter le suivant
 		}
 
@@ -107,6 +111,7 @@ void HttpServer::initializeSockets() {
 		_server_fds.push_back(server_fd);
 		
 	}
+	_Config.setPorts(portsOK);
 }
 
 void HttpServer::addToEpoll(int fd, int events) {
@@ -127,11 +132,11 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 
 void HttpServer::start() {
 	_running = true;
-	std::cout << "Server is started on the port ";
+	std::cout << GREEN << "Server is started on the port ";
 	for (size_t i = 0; i < _Config.getPorts().size(); ++i) {
 		std::cout << _Config.getPorts()[i] << " ";
 	}
-	std::cout << std::endl;
+	std::cout << DEFAULT << std::endl;
 
 	while (_running)
 		handleEvents();
@@ -140,9 +145,8 @@ void HttpServer::start() {
 void HttpServer::handleEvents() {
 	struct epoll_event events[_Config.getInt("MAX_EVENTS")];
 	int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), -1);
-	if (nfds < 0) {
+	if (nfds < 0 && &signal == 0)
 		throw ServerException("Error during Epoll_wait");
-	}
 
 	for (int i = 0; i < nfds; ++i) {
 		bool is_server_socket = false;
@@ -218,7 +222,7 @@ void HttpServer::handleClientRead(int fd) {
 		if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
 			ClientRequest Client(_client_data[fd].read_buffer);
 
-			std::clog << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
+			std::clog << CYAN << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
 			std::clog << "Method: " << Client.getMethod() << std::endl;
 			std::clog << "Path: " << Client.getPath() << std::endl;
 			std::clog << "Version: " << Client.getVersion() << std::endl;
@@ -235,7 +239,7 @@ void HttpServer::handleClientRead(int fd) {
 				std::clog << std::endl;
 			}
 			// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
-			std::clog << "================================================================\n" << std::endl;
+			std::clog << "================================================================\n" << DEFAULT << std::endl;
 			ClientRequest ClientValidated(Client);
 			
 			MapString currentRequestParams;

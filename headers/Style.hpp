@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/12 08:35:11 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 11:48:02 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,6 +35,7 @@
 #include <vector>
 #include <map>
 #include <queue>
+#include <set>
 
 //system and network
 #include <fcntl.h>
@@ -49,11 +50,13 @@
 typedef std::map<std::string, std::vector<std::string> > MapString;
 typedef std::map<std::string, std::vector<int> > MapInt;
 
-// ------------------- Lists ------------------- //
-enum HttpMethod {
-    HTTP_GET,
-    HTTP_POST,
-    HTTP_PUT,
-    HTTP_DELETE,
-    HTTP_UNKNOWN
-};
+// ------------------- Définition des couleurs ------------------- //
+# define DEFAULT "\033[39m"
+# define BLACK "\033[30m"
+# define GREY "\033[90m"
+# define RED "\033[31m"
+# define CYAN "\033[36m"
+# define GREEN "\033[32m"
+# define YELLOW "\033[33m"
+# define BLUE "\033[94m"
+# define MAGENTA "\033[35m"

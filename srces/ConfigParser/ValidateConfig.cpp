@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 14:27:38 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/12 12:37:43 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -126,4 +126,9 @@ std::vector<std::string> ValidateConfig::getStringList(const std::string &key) c
 
 const MapString& ValidateConfig::getConfig() const {
 	return (_configOk);
+}
+
+// ----------------- SETTERS -------------------- //
+void ValidateConfig::setPorts(const std::vector<u_int16_t> &ports) {
+	_configOkInt["PORTS"] = std::vector<int>(ports.begin(), ports.end());
 }

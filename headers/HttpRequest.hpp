@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/11 14:59:31 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 11:52:14 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,7 +28,7 @@ public:
     ~ClientRequest();
     // Déclaration de la fonction de parsing
     ClientRequest(const std::string& rawRequest);
-    ClientRequest(ClientRequest &request);
+    ClientRequest(const ClientRequest &request);
     // Getters
     std::string getMethod() const { return _method; }
     std::string getPath() const { return _path; }
