@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Style.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 19:02:58 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/12 08:35:11 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,7 @@
 #include <cstdio> // sprintf
 #include <cctype>
 #include <cstdlib>
-// #include <stdio.h> ?
+#include <signal.h> // signal
 
 //errors
 #include <stdexcept>

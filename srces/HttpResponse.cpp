@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/10 12:36:06 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/11 15:40:08 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -207,7 +207,7 @@ void HttpResponse::handleDELETE() {
 	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
    _statusCode = 401;
    std::string content = getErrorPage(401);
-	_response = createResponse(content, "text/html");
+   _response = createResponse(content, "text/html");
 
 
 }

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 19:22:43 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/12 08:40:09 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,22 @@ HttpServer::HttpServer(const ValidateConfig &Config)
 
 	initializeSockets();
 }
+
+void HttpServer::stop() {
+	_running = false;
+	if (_epoll_fd != -1) {
+		close(_epoll_fd);
+		_epoll_fd = -1;
+	}
+	for (size_t i = 0; i < _server_fds.size(); ++i) {
+		if (_server_fds[i] != -1) {
+			close(_server_fds[i]);
+			_server_fds[i] = -1;
+		}
+	}
+	std::clog << "Server is stopped properly" << std::endl;
+}
+
 
 HttpServer::~HttpServer() {
 	std::map<int, ClientData>::iterator it = _client_data.begin();
@@ -200,31 +216,46 @@ void HttpServer::handleClientRead(int fd) {
 		_client_data[fd].read_buffer.append(buffer, bytes);
 
 		if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
-			HttpRequest request = parseHttpRequest(_client_data[fd].read_buffer);
+			ClientRequest Client(_client_data[fd].read_buffer);
 
-			std::cerr << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
-			std::cerr << "Method: " << request.method << std::endl;
-			std::cerr << "Path: " << request.path << std::endl;
-			std::cerr << "Version: " << request.version << std::endl;
-			std::cerr << "Headers:" << std::endl;
-			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin(); it != request.headers.end(); ++it) {
-				std::cerr << "  " << it->first << ": " << it->second << std::endl;
+			std::clog << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
+			std::clog << "Method: " << Client.getMethod() << std::endl;
+			std::clog << "Path: " << Client.getPath() << std::endl;
+			std::clog << "Version: " << Client.getVersion() << std::endl;
+			std::clog << "Headers:" << std::endl;
+			MapString headers = Client.getHeaders();
+			for (MapString::const_iterator it = headers.begin(); it != headers.end(); ++it) {
+				std::clog << "  " << it->first << ": ";
+				std::vector<std::string> values = it->second;
+				for (size_t i = 0; i < values.size(); ++i) {
+					std::clog << values[i];
+					if (i != values.size() - 1)
+						std::clog << ", ";
+				}
+				std::clog << std::endl;
 			}
-			// std::cerr << "Body:" << std::endl << request.body << std::endl;
-			std::cerr << "================================================================\n" << std::endl;
+			// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
+			std::clog << "================================================================\n" << std::endl;
+			ClientRequest ClientValidated(Client);
 			
 			MapString currentRequestParams;
-			currentRequestParams["Method"].push_back(request.method);
-			currentRequestParams["Path"].push_back(request.path);
-			currentRequestParams["Version"].push_back(request.version);
-			for (std::map<std::string, std::string>::const_iterator it = request.headers.begin();
-				 it != request.headers.end(); ++it) {
-				currentRequestParams[it->first].push_back(it->second);
+			currentRequestParams["Method"].push_back(ClientValidated.getMethod());
+			currentRequestParams["Path"].push_back(ClientValidated.getPath());
+			currentRequestParams["Version"].push_back(ClientValidated.getVersion());
+			
+			MapString newHeaders = ClientValidated.getHeaders();
+			for (MapString::const_iterator it = newHeaders.begin(); it != newHeaders.end(); ++it) {
+				std::clog << "  " << it->first << ": ";
+				std::vector<std::string> values = it->second;
+				for (size_t i = 0; i < values.size(); ++i) {
+					currentRequestParams[it->first].push_back(values[i]);
+				}
 			}
+			currentRequestParams["Body"].push_back(ClientValidated.getBody());
 			
 			HttpResponse response(_Config, currentRequestParams, "./siteWebCss");
 			
-			std::cerr << "Debug: Response for " << request.method << " request to " << request.path << ":\n";
+			std::cerr << "Debug: Response for " << ClientValidated.getMethod() << " request to " << ClientValidated.getPath() << ":\n";
 			std::istringstream iss(response.getResponse());
 			std::string line;
 			int count = 0;
@@ -248,21 +279,24 @@ void HttpServer::handleClientRead(int fd) {
 void HttpServer::handleClientWrite(int fd) {
 	ClientData &client = _client_data[fd];
 	// Limiter la quantite de bytes a envoyer
-	// int bufferSize = _Config.getInt("BUFFER_SIZE");
+	const size_t PACKET_SIZE = _Config.getInt("MAX_PACKET_SIZE");
 	while (!client.write_queue.empty()) {
 		std::string &data = client.write_queue.front();
-		ssize_t bytes = send(fd, data.c_str(), data.length(), 0);
-		if (bytes < 0) {
-			if (errno != EWOULDBLOCK || errno != EAGAIN)
+		while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
+			size_t to_send = std::min(data.length(), PACKET_SIZE);
+			ssize_t bytes = send(fd, data.c_str(), to_send, 0);
+			if (bytes < 0) {
+				if (errno == EWOULDBLOCK || errno == EAGAIN)
+					return; //Rien de grave, on reviendra plus tard
+				removeClient(fd);
 				return;
-			removeClient(fd);
-			return;
+			}
+			if (bytes == 0) { // La connexion a ete fermee par le client
+				removeClient(fd);
+				return;
+			}
+			data.erase(0, bytes); // On supprime les bytes envoyes
 		}
-		if (static_cast<size_t>(bytes) < data.length()) {
-			data = data.substr(bytes);
-			return;
-		}
-
 		client.write_queue.pop();
 	}
 	// Plus rien a ecrire, revenir en mode lecture
