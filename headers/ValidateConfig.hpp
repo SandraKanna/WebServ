@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.hpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/07 15:03:00 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/12 12:35:34 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,6 +27,7 @@ class ValidateConfig {
 		std::vector<int> getIntList(const std::string &key) const;
 		std::vector<std::string> getStringList(const std::string &key) const;
 		const MapString& getConfig() const;
+		void setPorts(const std::vector<u_int16_t> &ports);
 
 	private:
 		MapString _rawConfig;
