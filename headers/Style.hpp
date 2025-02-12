@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Style.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/12 11:48:02 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 14:17:04 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,6 +45,9 @@
 #include <sys/select.h> // FD_SETSIZE
 #include <sys/stat.h> // to check if path exists
 #include <unistd.h> // for socket(AF_INET, SOCK_STREAM, 0);
+
+// data compression
+#include <zlib.h> //deflateInit
 
 // ------------------- Alias & macros ------------------- //
 typedef std::map<std::string, std::vector<std::string> > MapString;

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/11 15:40:08 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 14:22:23 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,8 +95,6 @@ void HttpResponse::handleRequest() {
 		handleGET();
 	} else if (method == "POST") {
 		handlePOST();
-	} else if (method == "PUT") {
-		handlePUT();
 	} else if (method == "DELETE") {
 		handleDELETE();
 	} else {
@@ -104,19 +102,117 @@ void HttpResponse::handleRequest() {
 		std::string content = getErrorPage(405);
 		_response = createResponse(content, "text/html");
 	}
+
+	// } else if (method == "PUT") {
+	// 	handlePUT();
 }
 
-std::string HttpResponse::createResponse(const std::string& content, const std::string& contentType) {
-	char length[32];
-	sprintf(length, "%lu", content.length());
-	// std::cerr << "Debug content type: " << contentType << std::endl;
-	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
-	headers += "Content-Type: " + contentType + "\r\n";
-	headers += "Content-Length: ";
-	headers += length;
-	headers += "\r\nConnection: keep-alive\r\n\r\n";
+// std::string HttpResponse::createResponse(const std::string& content, const std::string& contentType) {
+// 	char length[32];
+// 	sprintf(length, "%lu", content.length());
+// 	// std::cerr << "Debug content type: " << contentType << std::endl;
+// 	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
+// 	headers += "Content-Type: " + contentType + "\r\n";
+// 	headers += "Content-Length: ";
+// 	headers += length;
+// 	headers += "\r\nConnection: keep-alive\r\n\r\n";
 	
-	return (headers + content);
+// 	return (headers + content);
+// }
+
+
+std::string compressGzip(const std::string &str) {
+	if (str.empty())
+		return std::string();
+
+	// init z_stream pour compresser/decompresser une string
+	z_stream zs;
+	memset(&zs, 0, sizeof(zs));
+	// deflateInit2 con windowBits = 15 + 16 pour produire le format de sortie gzip
+	if (deflateInit2(&zs, Z_BEST_COMPRESSION, Z_DEFLATED,
+					 15 + 16, 8, Z_DEFAULT_STRATEGY) != Z_OK) {
+		throw std::runtime_error("deflateInit2 failed while compressing.");
+	}
+	
+	zs.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(str.data()));
+	zs.avail_in = static_cast<uInt>(str.size());
+	
+	int ret;
+	char outbuffer[32768];
+	std::string outstring;
+	
+	// compresser les blocs de donnees
+	do {
+		zs.next_out = reinterpret_cast<Bytef*>(outbuffer);
+		zs.avail_out = sizeof(outbuffer);
+		
+		ret = deflate(&zs, Z_FINISH);
+		if (ret == Z_STREAM_ERROR) {
+			deflateEnd(&zs);
+			throw std::runtime_error("Zlib stream error during compression.");
+		}
+		
+		size_t have = sizeof(outbuffer) - zs.avail_out;
+		outstring.append(outbuffer, have);
+	} while (ret != Z_STREAM_END);
+	
+	deflateEnd(&zs);
+	
+	if (ret != Z_STREAM_END) {
+		std::ostringstream oss;
+		oss << "Exception during zlib compression: (" << ret << ")";
+		throw std::runtime_error(oss.str());
+	}
+
+	return (outstring);
+}
+
+std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType) {
+	std::string finalContent = content;
+	std::string finalContentType = contentType;
+
+	// check if compression allowed in server config
+	bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
+	// check if cliente accepts compression
+	std::string acceptEncoding = "";
+	if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
+		acceptEncoding = _requestParams["Accept-Encoding"][0];
+	}
+	bool clientAcceptsGzip = (acceptEncoding.find("gzip") != std::string::npos);
+	// check if content type can be compressed
+	bool typeAllowed = false;
+	std::vector<std::string> gzipTypes = _Config.getStringList("GZIP_TYPES");
+	for (size_t i = 0; i < gzipTypes.size(); ++i) {
+		// std::cerr << "Debug gzip type: " << gzipTypes[i] << std::endl;
+		if (gzipTypes[i] == contentType) {
+			typeAllowed = true;
+			break;
+		}
+	}
+	// compress if all checks OK
+	if (enableGzip && typeAllowed && clientAcceptsGzip) {
+		finalContent = compressGzip(content);
+		// std::cerr << "Debug compressed content size: " << finalContent.size() << std::endl;
+	}
+	
+	char length[32];
+	sprintf(length, "%lu", finalContent.length());
+	
+	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
+	headers += "Content-Type: " + finalContentType + "\r\n";
+	if (enableGzip && typeAllowed && clientAcceptsGzip) {
+		headers += "Content-Encoding: gzip\r\n";
+		headers += "Vary: Accept-Encoding\r\n";
+	}
+	headers += "Content-Length: " + std::string(length) + "\r\n";
+	
+	std::string method = _requestParams.at("Method")[0];
+	if (method == "POST")
+		headers += "Connection: close\r\n\r\n";
+	else
+		headers += "Connection: keep-alive\r\n\r\n";
+	
+	return (headers + finalContent);
 }
 
 std::string HttpResponse::getResponse() const {
