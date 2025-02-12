@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 15:38:18 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 15:47:25 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,8 +74,10 @@ ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig 
             setMethod(request._method);
             break;
         }
+    }
+    if (getMethod().empty()) {
         setMethod("GET");
-        std::cerr << BLUE << "Requete invalide: " + _method << DEFAULT << std::endl;
+        std::cerr << BLUE << "Requete invalide: " + getMethod() << DEFAULT << std::endl;
     }
     for (size_t i = 0; i < validPaths.size(); ++i) {
         if (validPaths[i] == request._path) {
@@ -95,8 +97,10 @@ ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig 
             setVersion(request._version);
             break;
         }
-        // setVersion("HTTP/1.1");
-        std::cerr << BLUE << "Version HTTP invalide: " + request._version << DEFAULT << std::endl;
+    }
+    if (getVersion().empty()) {
+        setVersion("HTTP/1.1");
+        std::cerr << BLUE << "Version HTTP invalide: " + getVersion() << DEFAULT << std::endl;
     }
         
     _headers = request._headers;
