@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/11 15:51:02 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 08:40:09 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,22 @@ HttpServer::HttpServer(const ValidateConfig &Config)
 
 	initializeSockets();
 }
+
+void HttpServer::stop() {
+	_running = false;
+	if (_epoll_fd != -1) {
+		close(_epoll_fd);
+		_epoll_fd = -1;
+	}
+	for (size_t i = 0; i < _server_fds.size(); ++i) {
+		if (_server_fds[i] != -1) {
+			close(_server_fds[i]);
+			_server_fds[i] = -1;
+		}
+	}
+	std::clog << "Server is stopped properly" << std::endl;
+}
+
 
 HttpServer::~HttpServer() {
 	std::map<int, ClientData>::iterator it = _client_data.begin();

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.hpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/07 11:20:57 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/12 08:37:34 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,8 @@ public:
 	
 	// demarrage du serveur
 	void start();
+	// arret du serveur
+	void stop();
 
 private:
 	struct ClientData {

@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/11 15:54:36 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 08:45:12 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,7 +59,7 @@ ClientRequest::~ClientRequest() {
 
 ClientRequest::ClientRequest(ClientRequest &request) {
     // Verifier si la methode fait partie de 
-    _method = "dfghjk";
+    _method = request._method;
     _path = request._path;
     _version = request._version;
     _headers = request._headers;
