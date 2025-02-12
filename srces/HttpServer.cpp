@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 12:34:40 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 14:39:20 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -240,8 +240,8 @@ void HttpServer::handleClientRead(int fd) {
 			}
 			// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
 			std::clog << "================================================================\n" << DEFAULT << std::endl;
-			ClientRequest ClientValidated(Client);
-			
+			ClientRequest ClientValidated(Client, _Config);
+			std::cerr << BLUE << "Debug: Client request validated" << DEFAULT << std::endl;
 			MapString currentRequestParams;
 			currentRequestParams["Method"].push_back(ClientValidated.getMethod());
 			currentRequestParams["Path"].push_back(ClientValidated.getPath());

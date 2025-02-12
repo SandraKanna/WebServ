@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 11:51:25 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/12 15:38:18 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,38 +57,48 @@ ClientRequest::~ClientRequest() {
     return;
 }
 
-//     // Liste des méthodes HTTP valides
-// const std::set<std::string> validMethods = {"GET", "POST", "DELETE"};
-
-// // Vérifier si la version HTTP est valide
-// bool isValidHttpVersion(const std::string& version) {
-//     return version == "HTTP/1.0" || version == "HTTP/1.1" || version == "HTTP/2.0";
-// }
-
-// // Vérifier si le chemin est valide (exemple basique)
-// bool isValidPath(const std::string& path) {
-//     return !path.empty() && path[0] == '/';
-// }
-
-// // Vérifier si l'exécution d'un script est demandée
-// bool isScriptExecution(const std::string& path) {
-//     return path == "/script.py";
-// }
-
-ClientRequest::ClientRequest(const ClientRequest &request) {
-    // if (validMethods.find(request._method) == validMethods.end()) {
-    //     throw std::invalid_argument("Methode HTTP invalide: " + request._method);
-    // }
-    // if (!isValidPath(request._path) && !isScriptExecution(request._path)) {
-    //     throw std::invalid_argument("Chemin invalide: " + request._path);
-    // }
-    // if (!isValidHttpVersion(request._version)) {
-    //     throw std::invalid_argument("Version HTTP invalide: " + request._version);
-    // }
+ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
+    // Definition des méthodes, chemins et versions HTTP valides
+    const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
     
-    _method = request._method;
-    _path = request._path;
-    _version = request._version;
+    const std::string validPathArray[] = {"/", "/files", "/profile", "/contact", "/images", "/upload"};
+    const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
+    
+    const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
+    const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
+    
+    // const std::vector<std::string> HeaderGzip = Config.getStringList("VALID_HEADERS");
+    
+    for (size_t i = 0; i < validMethods.size(); ++i) {
+        if (validMethods[i] == request._method) {
+            setMethod(request._method);
+            break;
+        }
+        setMethod("GET");
+        std::cerr << BLUE << "Requete invalide: " + _method << DEFAULT << std::endl;
+    }
+    for (size_t i = 0; i < validPaths.size(); ++i) {
+        if (validPaths[i] == request._path) {
+            setPath(request._path);
+            std::cerr << "Chemin Requete: " + getPath() << std::endl;
+            break;
+        }
+    }
+    if (getPath().empty())
+        setPath("/errorPages");
+    std::cerr << BLUE << "Chemin modifie: " + getPath() << DEFAULT << std::endl;
+    
+    for (size_t i = 0; i < validVersions.size(); ++i) {
+        std::cerr << "Version Requete: " + request._version << std::endl;
+        if (validVersions[i] == request._version) {
+            std::cerr << "Version [i]: " + validVersions[i] << std::endl; 
+            setVersion(request._version);
+            break;
+        }
+        // setVersion("HTTP/1.1");
+        std::cerr << BLUE << "Version HTTP invalide: " + request._version << DEFAULT << std::endl;
+    }
+        
     _headers = request._headers;
     _body = request._body;
     
