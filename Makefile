@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
+#    By: skanna <skanna@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/02/04 15:23:48 by pdeson           ###   ########.fr        #
+#    Updated: 2025/02/12 14:20:43 by skanna           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -35,6 +35,7 @@ PRINT_PREFIX = $(BOLD)$(GREY_DARK)[ $(RESET)$(GREY_LIGHT)$(NAME)\
 
 CC 				= @c++
 CFLAGS 			= -Werror -Wall -Wextra -std=c++98 -Iheaders
+LDFLAGS			= -lz
 SRC_DIR			= srces/
 OBJ_DIR			= .objs/
 SRCES			= $(shell find $(SRC_DIR) -name "*.cpp")
@@ -66,7 +67,7 @@ $(NAME): $(OBJS)
 		printf "$(PROG_BAR)▲▼"; \
 	done
 	@printf "$(YELLOW)]$(RESET)\n"
-	$(CC) $(CFLAGS) $(OBJS) -o $(NAME)
+	$(CC) $(CFLAGS) $(OBJS) -o $(NAME) $(LDFLAGS)
 	@echo "$(PRINT_PREFIX)$(GREEN) Done.$(WHITE)\n"
 
 debug: CFLAGS += -g3 -fsanitize=address
