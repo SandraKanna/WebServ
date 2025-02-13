@@ -46,6 +46,10 @@
 #include <sys/stat.h> // to check if path exists
 #include <unistd.h> // for socket(AF_INET, SOCK_STREAM, 0);
 
+// certificates ssl
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+
 // data compression
 #include <zlib.h> //deflateInit
 

@@ -24,10 +24,12 @@ class ValidateConfig {
 		int getInt(const std::string &key) const;
 		std::string getString(const std::string &key) const;
 		std::vector<u_int16_t> getPorts() const;
+		std::vector<u_int16_t> getSSLPorts() const;
 		std::vector<int> getIntList(const std::string &key) const;
 		std::vector<std::string> getStringList(const std::string &key) const;
 		const MapString& getConfig() const;
 		void setPorts(const std::vector<u_int16_t> &ports);
+		void setSSLPorts(const std::vector<u_int16_t> &ports);
 
 	private:
 		MapString _rawConfig;
@@ -39,6 +41,7 @@ class ValidateConfig {
 		bool isValidIpAddress(const std::string &ip) const;
 		// bool isPortAvailable(int port) const;
 		void validatePorts();
+		void validateSSLPorts();
 		void validateRanges();
 		std::vector<long> parseRange(const std::string &value) const;
 		

@@ -35,12 +35,24 @@ PRINT_PREFIX = $(BOLD)$(GREY_DARK)[ $(RESET)$(GREY_LIGHT)$(NAME)\
 
 CC 				= @c++
 CFLAGS 			= -Werror -Wall -Wextra -std=c++98 -Iheaders
-LDFLAGS			= -lz
+LDFLAGS			= -lz -lssl -lcrypto
 SRC_DIR			= srces/
 OBJ_DIR			= .objs/
 SRCES			= $(shell find $(SRC_DIR) -name "*.cpp")
 OBJS			= $(patsubst $(SRC_DIR)%.cpp, $(OBJ_DIR)%.o, $(SRCES))
 CONF_FILE		= ./conf/server.conf
+SSL_CERTIFICATE	= ./conf/server.crt
+SSL_KEY			= ./conf/server.key
+
+# Règle pour créer les fichiers SSL s'ils n'existent pas déjà
+create_ssl:
+	@if [ -f $(SSL_CERTIFICATE) ] && [ -f $(SSL_KEY) ]; then \
+		echo "$(PRINT_PREFIX)$(YELLOW) SSL certificate already exists.$(WHITE)"; \
+	else \
+		openssl req -x509 -nodes -keyout $(SSL_KEY) -out $(SSL_CERTIFICATE) -subj "/C=FR/ST=France/L=Mulhouse/O=42/OU=Mulhouse/CN=DreamTeam" > /dev/null 2>&1; \
+		echo "$(PRINT_PREFIX)$(GREEN) SSL certificate created successfully!$(WHITE)"; \
+	fi
+
 
 # Variables pour Docker
 NGINX_IMAGE = nginx_testsite
@@ -60,7 +72,7 @@ $(OBJ_DIR)%.o: $(SRC_DIR)%.cpp
 	@mkdir -p $(dir $@)
 	$(CC) -c $< -o $@ $(CFLAGS)
 
-$(NAME): $(OBJS)
+$(NAME): create_ssl $(OBJS)
 	@printf "$(PRINT_PREFIX)$(YELLOW) Compiling [$(RESET)"
 	@for i in $(shell seq 1 $(BAR_LENGTH)); do \
 		sleep 0.01; \
@@ -72,6 +84,7 @@ $(NAME): $(OBJS)
 
 debug: CFLAGS += -g3 -fsanitize=address
 debug: re
+
 
 # Gestion du serveur Http en C++
 run_http: all

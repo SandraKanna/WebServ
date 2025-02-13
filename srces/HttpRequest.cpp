@@ -58,52 +58,62 @@ ClientRequest::~ClientRequest() {
 }
 
 ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
-    // Definition des méthodes, chemins et versions HTTP valides
-    const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
-    
-    const std::string validPathArray[] = {"/", "/files", "/profile", "/contact", "/images", "/upload"};
-    const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
-    
-    const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
-    const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
-    
-    // const std::vector<std::string> HeaderGzip = Config.getStringList("VALID_HEADERS");
-    
-    for (size_t i = 0; i < validMethods.size(); ++i) {
-        if (validMethods[i] == request._method) {
-            setMethod(request._method);
-            break;
-        }
-    }
-    if (getMethod().empty()) {
-        setMethod("GET");
-        std::cerr << BLUE << "Requete invalide: " + getMethod() << DEFAULT << std::endl;
-    }
-    for (size_t i = 0; i < validPaths.size(); ++i) {
-        if (validPaths[i] == request._path) {
-            setPath(request._path);
-            std::cerr << "Chemin Requete: " + getPath() << std::endl;
-            break;
-        }
-    }
-    if (getPath().empty())
-        setPath("/errorPages");
-    std::cerr << BLUE << "Chemin modifie: " + getPath() << DEFAULT << std::endl;
-    
-    for (size_t i = 0; i < validVersions.size(); ++i) {
-        std::cerr << "Version Requete: " + request._version << std::endl;
-        if (validVersions[i] == request._version) {
-            std::cerr << "Version [i]: " + validVersions[i] << std::endl; 
-            setVersion(request._version);
-            break;
-        }
-    }
-    if (getVersion().empty()) {
-        setVersion("HTTP/1.1");
-        std::cerr << BLUE << "Version HTTP invalide: " + getVersion() << DEFAULT << std::endl;
-    }
-        
+    (void)Config;
+    _method = request._method;
+    _path = request._path;
+    _version = request._version;
     _headers = request._headers;
     _body = request._body;
     
 }
+
+// ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
+//     // Definition des méthodes, chemins et versions HTTP valides
+//     const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
+    
+//     const std::string validPathArray[] = {"/", "/files", "/profile", "/contact", "/images", "/upload"};
+//     const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
+    
+//     const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
+//     const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
+    
+//     // const std::vector<std::string> HeaderGzip = Config.getStringList("VALID_HEADERS");
+    
+//     for (size_t i = 0; i < validMethods.size(); ++i) {
+//         if (validMethods[i] == request._method) {
+//             setMethod(request._method);
+//             break;
+//         }
+//     }
+//     if (getMethod().empty()) {
+//         setMethod("GET");
+//         std::cerr << BLUE << "Requete invalide: " + getMethod() << DEFAULT << std::endl;
+//     }
+//     for (size_t i = 0; i < validPaths.size(); ++i) {
+//         if (validPaths[i] == request._path) {
+//             setPath(request._path);
+//             std::cerr << "Chemin Requete: " + getPath() << std::endl;
+//             break;
+//         }
+//     }
+//     if (getPath().empty())
+//         setPath("/errorPages");
+//     std::cerr << BLUE << "Chemin modifie: " + getPath() << DEFAULT << std::endl;
+    
+//     for (size_t i = 0; i < validVersions.size(); ++i) {
+//         std::cerr << "Version Requete: " + request._version << std::endl;
+//         if (validVersions[i] == request._version) {
+//             std::cerr << "Version [i]: " + validVersions[i] << std::endl; 
+//             setVersion(request._version);
+//             break;
+//         }
+//     }
+//     if (getVersion().empty()) {
+//         setVersion("HTTP/1.1");
+//         std::cerr << BLUE << "Version HTTP invalide: " + getVersion() << DEFAULT << std::endl;
+//     }
+        
+//     _headers = request._headers;
+//     _body = request._body;
+    
+// }

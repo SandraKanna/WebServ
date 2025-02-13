@@ -41,10 +41,13 @@ private:
 	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
+	std::map<int, SSL_CTX*> _ssl_contexts; // map des contextes SSL
+	std::map<int, SSL*> _ssl_connections; // map des connexions SSL
 
 	std::map<int, ClientData> _client_data;
 	
 	void initializeSockets();
+	void initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int16_t> &portsOK);
 	void handleEvents();
 	void acceptClient(int server_fd);
 	void handleClientRead(int fd);
@@ -53,6 +56,9 @@ private:
 	void addToEpoll(int fd, int events);
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
+
+	// Gérer les connictions SSL
+	SSL_CTX *createSSLContext();
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);
