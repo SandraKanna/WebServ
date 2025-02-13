@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.hpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/11 15:40:59 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/13 17:42:46 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,13 +30,15 @@ private:
 
 	// Build the response
 	void handleRequest();
-	std::string createResponse(const std::string& content, const std::string& contentType);
+	// std::string createResponse(const std::string& content, const std::string& contentType);
+	std::string createResponse(const std::string &content, const std::string &contentType, const std::string &filename);
 
 	// Methods to handle 4 types of responses
 	void handleGET();
 	void handlePOST();
 	void handlePUT();
 	void handleDELETE();
+	void handleCGI(const std::string &method);
    
 	// helpers
 	std::string tagContentType(const std::string &fullPath);
@@ -44,7 +46,13 @@ private:
 	std::string getStatusMessage(int statusCode) const;
 	bool fileExists(const std::string &filePath) const;
 	std::string readFile(const std::string &filePath) const;
+	bool isCGI(const std::string &path);
 
+	// CGI helpers
+	std::string runCGIScript(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody);
+	void childProcessCGI(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody, int outPipeWrite, int inPipeRead);
+	std::string parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, bool hasBody, const std::string &requestBody);
+	
 	// Prevent copy and initialization without parameters
 	HttpResponse();
 	HttpResponse(const HttpResponse & other);
