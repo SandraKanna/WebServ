@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 08:37:34 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 08:52:35 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,6 +59,7 @@ private:
 
 	// Gérer les connictions SSL
 	SSL_CTX *createSSLContext();
+	void cleanupSSL();
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);

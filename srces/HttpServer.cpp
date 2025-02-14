@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/14 08:37:21 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 08:54:41 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,6 +42,7 @@ void HttpServer::stop() {
 			_server_fds[i] = -1;
 		}
 	}
+	cleanupSSL();
 	std::cerr << std::endl << YELLOW << "Server is stopped properly" << DEFAULT << std::endl;
 }
 
@@ -443,4 +444,15 @@ SSL_CTX* HttpServer::createSSLContext() {
 		SSL_OP_NO_TLSv1_1);
 }
     return ctx;
+}
+
+void HttpServer::cleanupSSL() {
+	for (std::map<int, SSL_CTX*>::iterator it = _ssl_contexts.begin(); it != _ssl_contexts.end(); ++it) {
+		SSL_CTX_free(it->second);
+	}
+	_ssl_contexts.clear();
+	for (std::map<int, SSL*>::iterator it = _ssl_connections.begin(); it != _ssl_connections.end(); ++it) {
+		SSL_free(it->second);
+	}
+	_ssl_connections.clear();
 }
