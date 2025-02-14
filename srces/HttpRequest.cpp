@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 15:47:25 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 10:15:44 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,62 +58,94 @@ ClientRequest::~ClientRequest() {
 }
 
 ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
-    (void)Config;
-    _method = request._method;
-    _path = request._path;
-    _version = request._version;
+    // Définition des méthodes, chemins et versions HTTP valides
+    const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
+    
+    const std::string validPathArray[] = {"/", "/medias", "/images"};
+    const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
+    
+    const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
+    const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
+    
+    bool isValid = true;
+    std::string errorMessage;
+    std::string errorPagePath;
+
+    // Valider la méthode HTTP
+    bool methodValid = false;
+    for (size_t i = 0; i < validMethods.size(); ++i) {
+        if (validMethods[i] == request._method) {
+            methodValid = true;
+            break;
+        }
+    }
+    if (methodValid) {
+        _method = request._method;
+    } else {
+        _method = "GET";
+        isValid = false;
+        errorMessage = "Invalid HTTP method: " + request._method;
+        errorPagePath = "errorPages/error405.html"; // Page d'erreur pour méthode non autorisée
+        std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    }
+
+    // // Valider le chemin
+    // bool pathValid = false;
+    // for (size_t i = 0; i < validPaths.size(); ++i) {
+    //     if (validPaths[i] == request._path) {
+    //         pathValid = true;
+    //         break;
+    //     }
+    // }
+    // if (pathValid) {
+        _path = request._path;
+    // } else {
+    //     _path = "/errorPages";
+    //     isValid = false;
+    //     errorMessage = "Invalid path: " + request._path;
+    //     errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+    //     std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    // }
+
+    // Valider la version HTTP
+    bool versionValid = false;
+    for (size_t i = 0; i < validVersions.size(); ++i) {
+        if (validVersions[i] == request._version) {
+            versionValid = true;
+            break;
+        }
+    }
+    if (versionValid) {
+        _version = request._version;
+    } else {
+        _version = "HTTP/1.1";
+        isValid = false;
+        errorMessage = "Invalid HTTP version: " + request._version;
+        errorPagePath = "errorPages/error500.html"; // Page d'erreur pour version HTTP non supportée
+        std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    }
+
+    // Copier les en-têtes et le corps
     _headers = request._headers;
     _body = request._body;
-    
+
+    // Modifier la requête si le serveur doit retourner une page d'erreur
+    if (!isValid) {
+        _headers.clear();
+        std::vector<std::string> errorHeaders;
+        errorHeaders.push_back("text/html");
+        setHeaders("Content-Type", errorHeaders);
+        _body = loadErrorPage(errorPagePath, errorMessage);
+    }
 }
 
-// ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
-//     // Definition des méthodes, chemins et versions HTTP valides
-//     const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
-    
-//     const std::string validPathArray[] = {"/", "/files", "/profile", "/contact", "/images", "/upload"};
-//     const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
-    
-//     const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
-//     const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
-    
-//     // const std::vector<std::string> HeaderGzip = Config.getStringList("VALID_HEADERS");
-    
-//     for (size_t i = 0; i < validMethods.size(); ++i) {
-//         if (validMethods[i] == request._method) {
-//             setMethod(request._method);
-//             break;
-//         }
-//     }
-//     if (getMethod().empty()) {
-//         setMethod("GET");
-//         std::cerr << BLUE << "Requete invalide: " + getMethod() << DEFAULT << std::endl;
-//     }
-//     for (size_t i = 0; i < validPaths.size(); ++i) {
-//         if (validPaths[i] == request._path) {
-//             setPath(request._path);
-//             std::cerr << "Chemin Requete: " + getPath() << std::endl;
-//             break;
-//         }
-//     }
-//     if (getPath().empty())
-//         setPath("/errorPages");
-//     std::cerr << BLUE << "Chemin modifie: " + getPath() << DEFAULT << std::endl;
-    
-//     for (size_t i = 0; i < validVersions.size(); ++i) {
-//         std::cerr << "Version Requete: " + request._version << std::endl;
-//         if (validVersions[i] == request._version) {
-//             std::cerr << "Version [i]: " + validVersions[i] << std::endl; 
-//             setVersion(request._version);
-//             break;
-//         }
-//     }
-//     if (getVersion().empty()) {
-//         setVersion("HTTP/1.1");
-//         std::cerr << BLUE << "Version HTTP invalide: " + getVersion() << DEFAULT << std::endl;
-//     }
-        
-//     _headers = request._headers;
-//     _body = request._body;
-    
-// }
+std::string ClientRequest::loadErrorPage(const std::string &filePath, const std::string &errorMessage) {
+    std::ifstream file(filePath.c_str());
+    if (!file.is_open()) {
+        return "<html><body><h1>Error</h1><p>" + errorMessage + "</p></body></html>";
+    }
+
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
+}
