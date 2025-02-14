@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/12 14:49:50 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/14 13:15:56 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,6 +27,7 @@ class ValidateConfig {
 		std::vector<int> getIntList(const std::string &key) const;
 		std::vector<std::string> getStringList(const std::string &key) const;
 		const MapString& getConfig() const;
+		const MapInt& getConfigInt() const;
 		void setPorts(const std::vector<u_int16_t> &ports);
 
 	private:
@@ -37,7 +38,7 @@ class ValidateConfig {
 		void validate();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
-		// bool isPortAvailable(int port) const;
+		void validateNumericValues();
 		void validatePorts();
 		void validateRanges();
 		std::vector<long> parseRange(const std::string &value) const;

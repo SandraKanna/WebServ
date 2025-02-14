@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigHelpers.cpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/07 15:38:25 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/14 16:34:52 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,6 +48,10 @@ void ValidateConfig::validateRanges() {
 			// handle ranges	
 				std::vector<long> numbers = parseRange(token);
 				for (size_t j = 0; j < numbers.size(); ++j) {
+					if (numbers[j] < 0 || numbers[j] > INT_MAX) {
+						std::cerr << "Debug validate range: invalid " << std::endl;
+						continue; // Skip invalid values
+					}
 					std::ostringstream oss;
 					oss << numbers[j];
 					expandedValues.push_back(oss.str());
@@ -55,8 +59,16 @@ void ValidateConfig::validateRanges() {
 				}
 			} else {
 				// handle single
+				
+				long value = std::strtol(token.c_str(), NULL, 10);
+				std::cerr << "Debug single value: " << value << std::endl;
+				if (value < 0 || value > INT_MAX) {
+					continue; // Skip invalid values
+				}
+				std::cerr << "Debug single value pushed: " << token << std::endl;
 				expandedValues.push_back(token);
-				numericValues.push_back(std::atoi(token.c_str()));
+				numericValues.push_back(static_cast<int>(value));
+				// numericValues.push_back(std::atoi(token.c_str()));
 			}
 		}
 		// store the expanded values
@@ -65,56 +77,41 @@ void ValidateConfig::validateRanges() {
 	}
 }
 
-// le faire plutot dans HttpServer car etat des ports peut changer avant d'init sockets dans HttpServer
-// bool ValidateConfig::isPortAvailable(int port) const {
-// 	int sock = socket(AF_INET, SOCK_STREAM, 0);
-// 	if (sock < 0) {
-// 		return (false);
-// 	}
-// 	struct sockaddr_in addr;
-// 	addr.sin_family = AF_INET;
-// 	addr.sin_addr.s_addr = INADDR_ANY;
-// 	addr.sin_port = htons(port);
-// 	int res = bind(sock, (struct sockaddr *)&addr, sizeof(addr));
-// 	close(sock);
-// 	return (res == 0);
-// }
-
 void ValidateConfig::validatePorts() {
-    MapString::iterator it = _configOk.find("PORTS");
-    if (it == _configOk.end() || it->second.empty()) {
-        throw std::runtime_error("The key PORTS should exist and have at least one value.");
-    }
-    std::vector<int> validPorts;
-    std::vector<std::string> validPortsStr;
-    
-    for (size_t i = 0; i < it->second.size(); ++i) {
-        const std::string& token = it->second[i];
-        std::vector<int> rangePorts;
+	MapString::iterator it = _configOk.find("PORTS");
+	if (it == _configOk.end() || it->second.empty()) {
+		throw std::runtime_error("The key PORTS should exist and have at least one value.");
+	}
+	std::vector<int> validPorts;
+	std::vector<std::string> validPortsStr;
+	
+	for (size_t i = 0; i < it->second.size(); ++i) {
+		const std::string& token = it->second[i];
+		std::vector<int> rangePorts;
 		char* endptr;
-        long port = std::strtol(token.c_str(), &endptr, 10);
+		long port = std::strtol(token.c_str(), &endptr, 10);
 		if (*endptr == '\0') {
 			rangePorts.push_back(static_cast<int>(port));
 		}
 
-        for (size_t j = 0; j < rangePorts.size(); ++j) {
-            int port = rangePorts[j];
-            // ignore invalid ports, only push the valid ones
-            if (port >= 1024 && port <= 65535) {
-                validPorts.push_back(port);
-                std::ostringstream oss;
-                oss << port;
-                validPortsStr.push_back(oss.str());
-            }
-        }
-    }
+		for (size_t j = 0; j < rangePorts.size(); ++j) {
+			int port = rangePorts[j];
+			// ignore invalid ports, only push the valid ones
+			if (port >= 1024 && port <= 65535) {
+				validPorts.push_back(port);
+				std::ostringstream oss;
+				oss << port;
+				validPortsStr.push_back(oss.str());
+			}
+		}
+	}
 	
-    if (validPorts.empty()) {
-        throw std::runtime_error("No valid PORTS in the config file.");
-    }
+	if (validPorts.empty()) {
+		throw std::runtime_error("No valid PORTS in the config file.");
+	}
 	// store only valid ports in the config map
-    _configOk["PORTS"] = validPortsStr;
-    _configOkInt["PORTS"] = validPorts;
+	_configOk["PORTS"] = validPortsStr;
+	_configOkInt["PORTS"] = validPorts;
 }
 
 // --------------  PARSING HELPERS ---------------- //
@@ -128,10 +125,13 @@ std::vector<long> ValidateConfig::parseRange(const std::string &value) const {
 		if (*endptr != '\0') {
 			throw std::runtime_error("Invalid format: " + value);
 		}
+		if (number < 0 || number > INT_MAX) {
+			throw std::runtime_error("Value exceeds INT_MAX: " + value);
+		}
 		result.push_back(number);
 		return result;
 	}
-	
+	std::cerr << "Debug parseRange value: " << value << std::endl;
 	std::string startStr = value.substr(0, colonPos);
 	std::string endStr = value.substr(colonPos + 1);
 	
@@ -150,8 +150,17 @@ std::vector<long> ValidateConfig::parseRange(const std::string &value) const {
 		throw std::runtime_error("Invalid range: start value is greater than end value in " + value);
 	}
 	
+	if (startVal < 0 || startVal > INT_MAX || endVal < 0 || endVal > INT_MAX) {
+		throw std::runtime_error("Range values exceed INT_MAX: " + value);
+	}
+	
+	// If everything is fine, expand the range
 	for (long i = startVal; i <= endVal; ++i) {
+		if (i > INT_MAX) {
+			break;
+		}
 		result.push_back(i);
 	}
+
 	return (result);
 }

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/12 12:37:43 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 16:40:23 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,10 +27,48 @@ ValidateConfig::ValidateConfig(const ValidateConfig &other)
 ValidateConfig::~ValidateConfig() {}
 
 
+void ValidateConfig::validateNumericValues() {
+	for (MapString::iterator it = _configOk.begin(); it != _configOk.end(); ++it) {
+		const std::string& key = it->first;
+		const std::vector<std::string>& values = it->second;
+
+		for (size_t i = 0; i < values.size(); ++i) {
+			// const std::string& value = values[i];
+			long value = 0;
+			try {
+				// value = getInt(key);
+
+				MapString::const_iterator it = _configOk.find(key);
+				if (it == _configOk.end() || it->second.empty()) {
+					throw std::runtime_error("Key not found: " + key);
+				}
+				char* endptr;
+				value = std::strtol(it->second[0].c_str(), &endptr, 10);
+				if (*endptr != '\0') {
+					throw std::runtime_error("Value for key " + key + " is not a valid integer.");
+				}
+			} catch (const std::runtime_error& e) {
+				continue;
+			}
+			if (value < 0 || value > INT_MAX) {
+				throw std::runtime_error("Value for key " + key + " is not a positive integer."); 
+			}
+			else {
+				std::cerr << "Debug num values pushing: " << value << std::endl;
+				_configOkInt[key].push_back(static_cast<int>(value));
+			}
+		}
+	}
+}
+
 // Check the required config data to initialize the server
 void ValidateConfig::validate() {
+	
 	// --- Required: check general ranges are correct ---
 	validateRanges();
+
+	// --- Required: check that all single numbers are positive ---
+	validateNumericValues();
 
 	// --- Required: check valid PORTS ---
 	validatePorts();
@@ -40,7 +78,11 @@ void ValidateConfig::validate() {
 	if (it == _configOk.end() || it->second.empty() || !isValidPath(it->second[0])) {
 		throw std::runtime_error("DOCUMENT_ROOT is not defined or the path does not exist.");
 	}
-	
+	// --- Required: valid IP address ---
+	it = _configOk.find("IP_ADDRESS");
+	if (it->second.empty() || !isValidIpAddress(it->second[0])) {
+		throw std::runtime_error("Invalid format for IP_ADDRESS");
+	}
 	// --- Required: MAX_CONNECTIONS need to be defined ---
 	it = _configOk.find("MAX_CONNECTIONS");
 	if (it == _configOk.end() || it->second.empty()) {
@@ -60,12 +102,14 @@ void ValidateConfig::validate() {
 			throw std::runtime_error("MAX_CONNECTIONS should be smaller than FD_SETSIZE (" + oss.str() + ").");
 		}
 	}
-	
-	// --- Required: valid IP address ---
-	it = _configOk.find("IP_ADDRESS");
-	if (it->second.empty() || !isValidIpAddress(it->second[0])) {
-		throw std::runtime_error("Invalid format for IP_ADDRESS");
-	}	
+	// --- Required: MAX_PACKET_SIZE need to be defined ---
+	it = _configOk.find("MAX_PACKET_SIZE");
+	if (it == _configOk.end() || it->second.empty()) {
+		// Assign default value if not defined
+		_configOk["MAX_PACKET_SIZE"].push_back("1024");
+		it = _configOk.find("MAX_PACKET_SIZE");
+	}
+		
 
 	//add check: BUFFER_SIZE = 16384;	 
 	//add check: CGI_BUFFER_SIZE = 8192;   
@@ -126,6 +170,10 @@ std::vector<std::string> ValidateConfig::getStringList(const std::string &key) c
 
 const MapString& ValidateConfig::getConfig() const {
 	return (_configOk);
+}
+
+const MapInt& ValidateConfig::getConfigInt() const {
+	return (_configOkInt);
 }
 
 // ----------------- SETTERS -------------------- //
