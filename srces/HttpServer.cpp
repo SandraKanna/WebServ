@@ -6,12 +6,11 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/14 10:45:57 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 15:43:46 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpServer.hpp"
-
 
 class ServerException : public std::exception {
 public:
@@ -147,8 +146,39 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
-	if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0)
-		throw ServerException("Failed to modify the events of the Epoll");
+	if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0) {
+		std::cerr << RED << "Warning: Failed to modify the Epoll events on fd  " << \
+			fd << ":" << strerror(errno) << DEFAULT <<std::endl;
+		// Gestion selon le type d'erreur rencontree
+		switch (errno) {
+			case EBADF:
+				// le fd n'est plus valide
+				removeClient(fd);
+				break;
+			case ENOENT:
+				// le fd n'est pas dans l'epoll
+				std::cerr << RED << "Warning: The fd " << fd << " is not in the Epoll" << DEFAULT << std::endl;
+				if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0) {
+					std::cerr << RED << "Warning: Failed to add the socket to Epoll" << DEFAULT << std::endl;
+					removeClient(fd);
+				}
+				break;
+			case EINVAL:
+				// le fd n'est pas valide
+				std::cerr << RED << "Warning: The fd " << fd << " is not valid" << DEFAULT << std::endl;
+				break;
+			case EPERM:
+				// l'application n'a pas les droits pour modifier les events
+				std::cerr << RED << "Warning: The application does not have the rights to modify the events of the Epoll" << DEFAULT << std::endl;
+				break;
+			default:
+				// erreur inconnue
+				std::cerr << RED << "Warning: Unknown error" << DEFAULT << std::endl;
+				if (errno == ECONNRESET || errno == EPIPE)
+					removeClient(fd);
+		}
+		return;
+	}
 }
 
 void HttpServer::start() {
@@ -220,12 +250,35 @@ void HttpServer::acceptClient(int server_fd) {
 	if (_ssl_contexts.find(server_fd) != _ssl_contexts.end()) {
         SSL *ssl = SSL_new(_ssl_contexts[server_fd]);
         SSL_set_fd(ssl, client_fd);
-        if (SSL_accept(ssl) <= 0) {
-            ERR_print_errors_fp(stderr);
-            SSL_free(ssl);
-            close(client_fd);
-            return;
-        }
+		// Redirection HTTP vers HTTPS si necessaire
+        // Lecture du debut de la requete pour diagnostic
+		char peek_buffer[256];
+		int peek_ret = recv(client_fd, peek_buffer, sizeof(peek_buffer) - 1, MSG_PEEK);
+		if (peek_ret > 0)
+			peek_buffer[peek_ret] = '\0';
+		std::cerr << CYAN << "Debug: Peek buffer:\n" << peek_buffer << DEFAULT << std::endl;
+		int ret = SSL_accept(ssl);
+		if (ret <= 0) {
+			int error = SSL_get_error(ssl, ret);
+			unsigned long ssl_err = ERR_get_error();
+			char error_string[256];
+			ERR_error_string_n(ssl_err, error_string, sizeof(error_string));
+			if (error != SSL_ERROR_WANT_READ && error != SSL_ERROR_WANT_WRITE) {
+				// Detection d'une redirection HTTP vers HTTPS
+				std::string response = "HTTP/1.1 301 Moved Permanently\r\nLocation: https://";
+				response.append(extractHost(peek_buffer));
+				std::cerr << CYAN << response << DEFAULT << std::endl;
+				send(client_fd, response.c_str(), sizeof(response), 0);
+				std::cerr << RED << "Connexion HTTP detected in place of HTTPS" << DEFAULT << std::endl;
+			} else {
+				std::cerr << CYAN << "Debug: SSL_accept" << DEFAULT << std::endl;
+				std::cerr << RED << "Error SSL: " << error_string << DEFAULT << std::endl;
+			SSL_free(ssl);
+			close(client_fd);
+			return;
+			}
+			
+		}
 		_ssl_connections[client_fd] = ssl;
 	}
 
@@ -348,58 +401,66 @@ void HttpServer::handleClientWrite(int fd) {
 	ClientData &client = _client_data[fd];
 	const size_t PACKET_SIZE = _Config.getInt("MAX_PACKET_SIZE");
 
-	if (_ssl_connections.find(fd) != _ssl_connections.end()) {
-		SSL *ssl = _ssl_connections[fd];
-		while (!client.write_queue.empty()) {
-			std::string &data = client.write_queue.front();
-			while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
-				size_t to_send = std::min(data.length(), PACKET_SIZE);
-				ssize_t bytes = SSL_write(ssl, data.c_str(), to_send);
-				if (bytes < 0) {
-					int ssl_err = SSL_get_error(ssl, bytes);
-					if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-						break;
-					} else {
-						ERR_print_errors_fp(stderr);
+	// Verifie si le client existe encore apres le dernier evenement
+	if (_client_data.find(fd) == _client_data.end())
+		return;
+	try {
+		if (_ssl_connections.find(fd) != _ssl_connections.end()) {
+			SSL *ssl = _ssl_connections[fd];
+			while (!client.write_queue.empty()) {
+				std::string &data = client.write_queue.front();
+				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
+					size_t to_send = std::min(data.length(), PACKET_SIZE);
+					ssize_t bytes = SSL_write(ssl, data.c_str(), to_send);
+					if (bytes < 0) {
+						int ssl_err = SSL_get_error(ssl, bytes);
+						if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
+							break;
+						} else {
+							ERR_print_errors_fp(stderr);
+							removeClient(fd);
+							return;
+						}
+					}
+					if (bytes == 0) { // La connexion a ete fermee par le client
 						removeClient(fd);
 						return;
 					}
+					data.erase(0, bytes); // On supprime les bytes envoyes
 				}
-				if (bytes == 0) { // La connexion a ete fermee par le client
-					removeClient(fd);
-					return;
-				}
-				data.erase(0, bytes); // On supprime les bytes envoyes
+				client.write_queue.pop();
 			}
-			client.write_queue.pop();
-		}
-		// Plus rien a ecrire, revenir en mode lecture
-		client.has_pending_writes = false;
-		modifyEpollEvents(fd, EPOLLIN | EPOLLET);
-	} else {
-		// Limiter la quantite de bytes a envoyer
-		while (!client.write_queue.empty()) {
-			std::string &data = client.write_queue.front();
-			while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
-				size_t to_send = std::min(data.length(), PACKET_SIZE);
-				ssize_t bytes = send(fd, data.c_str(), to_send, 0);
-				if (bytes < 0) {
-					if (errno == EWOULDBLOCK || errno == EAGAIN)
-						return; //Rien de grave, on reviendra plus tard
-					removeClient(fd);
-					return;
+			// Plus rien a ecrire, revenir en mode lecture
+			client.has_pending_writes = false;
+			modifyEpollEvents(fd, EPOLLIN | EPOLLET);
+		} else {
+			// Limiter la quantite de bytes a envoyer
+			while (!client.write_queue.empty()) {
+				std::string &data = client.write_queue.front();
+				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
+					size_t to_send = std::min(data.length(), PACKET_SIZE);
+					ssize_t bytes = send(fd, data.c_str(), to_send, 0);
+					if (bytes < 0) {
+						if (errno == EWOULDBLOCK || errno == EAGAIN)
+							return; //Rien de grave, on reviendra plus tard
+						removeClient(fd);
+						return;
+					}
+					if (bytes == 0) { // La connexion a ete fermee par le client
+						removeClient(fd);
+						return;
+					}
+					data.erase(0, bytes); // On supprime les bytes envoyes
 				}
-				if (bytes == 0) { // La connexion a ete fermee par le client
-					removeClient(fd);
-					return;
-				}
-				data.erase(0, bytes); // On supprime les bytes envoyes
+				client.write_queue.pop();
 			}
-			client.write_queue.pop();
+			// Plus rien a ecrire, revenir en mode lecture
+			client.has_pending_writes = false;
+			modifyEpollEvents(fd, EPOLLIN | EPOLLET);
 		}
-		// Plus rien a ecrire, revenir en mode lecture
-		client.has_pending_writes = false;
-		modifyEpollEvents(fd, EPOLLIN | EPOLLET);
+	} catch (const std::exception &e) {
+		std::cerr << RED << "Error while writing to client: " << e.what() << DEFAULT << std::endl;
+		removeClient(fd);
 	}
 }
 
@@ -435,6 +496,7 @@ SSL_CTX* HttpServer::createSSLContext() {
 		_Config.getString("SSL_CERTIFICATE_KEY").c_str(), \
 		SSL_FILETYPE_PEM) <= 0) {
         throw ServerException("Failed to load SSL certificate or key");
+	}
 
 	// Set SSL options
 	SSL_CTX_set_options(ctx, \
@@ -442,7 +504,6 @@ SSL_CTX* HttpServer::createSSLContext() {
 		SSL_OP_NO_SSLv3 | \
 		SSL_OP_NO_TLSv1 | \
 		SSL_OP_NO_TLSv1_1);
-}
     return ctx;
 }
 
@@ -455,4 +516,17 @@ void HttpServer::cleanupSSL() {
 		SSL_free(it->second);
 	}
 	_ssl_connections.clear();
+}
+
+std::string HttpServer::extractHost(const char *request) {
+	std::string peek_buffer(request);
+	std::string host_header = "Host: ";
+	size_t start = peek_buffer.find(host_header);
+	if (start == std::string::npos)
+		return "";
+	start += host_header.length();
+	size_t end = peek_buffer.find("\r\n", start);
+	if (end == std::string::npos)
+		return "";
+	return peek_buffer.substr(start, end - start);
 }

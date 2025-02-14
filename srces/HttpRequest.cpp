@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/14 10:15:44 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 12:29:16 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -135,7 +135,7 @@ ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig 
         std::vector<std::string> errorHeaders;
         errorHeaders.push_back("text/html");
         setHeaders("Content-Type", errorHeaders);
-        _body = loadErrorPage(errorPagePath, errorMessage);
+        _body.clear();
     }
 }
 

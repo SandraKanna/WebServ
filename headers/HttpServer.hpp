@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/14 08:52:35 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 15:20:51 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,9 +57,12 @@ private:
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
 
-	// Gérer les connictions SSL
+	// Gérer les connexions SSL
 	SSL_CTX *createSSLContext();
 	void cleanupSSL();
+
+	// Extraite le Host de la requete client
+	std::string extractHost(const char *request);
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);
