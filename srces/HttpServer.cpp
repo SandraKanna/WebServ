@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 22:48:49 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/14 10:37:04 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -145,8 +145,7 @@ void HttpServer::start() {
 void HttpServer::handleEvents() {
 	struct epoll_event events[_Config.getInt("MAX_EVENTS")];
 	int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), -1);
-	// if (nfds < 0 && &signal == 0) // ne compile pas dans mon container docker a la maison
-	if (nfds < 0)
+	if (nfds < 0 && &signal == 0)
 		throw ServerException("Error during Epoll_wait");
 
 	for (int i = 0; i < nfds; ++i) {

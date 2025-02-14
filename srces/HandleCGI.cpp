@@ -35,7 +35,6 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
         _statusCode = 500;
         content = getErrorPage(500);
         return (createResponse(content, "text/html", ""));
-
     }
 
     int inPipe[2] = { -1, -1 };
