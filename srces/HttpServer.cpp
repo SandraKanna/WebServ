@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 14:39:20 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 08:37:21 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -253,7 +253,7 @@ void HttpServer::handleClientRead(int fd) {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
 			bytes = SSL_read(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes < 0) {
+			if (bytes <= 0) {
 				int ssl_err = SSL_get_error(ssl, bytes);
 				if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
 					break;
@@ -263,6 +263,7 @@ void HttpServer::handleClientRead(int fd) {
 					break;
 				}
 			}
+			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
 	} else {
 		for (;;) {
@@ -278,10 +279,10 @@ void HttpServer::handleClientRead(int fd) {
 				close_connection = true;
 				break;
 			}
+			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
 	}
 
-	_client_data[fd].read_buffer.append(buffer, bytes);
 
 	if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
 		ClientRequest Client(_client_data[fd].read_buffer);
