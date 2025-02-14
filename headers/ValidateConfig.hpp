@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.hpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/14 13:15:56 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/14 20:49:26 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,13 +36,16 @@ class ValidateConfig {
 		MapInt _configOkInt;
 
 		void validate();
+
+		// helpers
+		void validateNumericValues();
+		void validateRanges();
+		std::vector<int> parseRange(const std::string &value) const;
+		void validatePorts();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
-		void validateNumericValues();
-		void validatePorts();
-		void validateRanges();
-		std::vector<long> parseRange(const std::string &value) const;
 		
+
 		// Empecher l'assignation et l'init sans parametres
 		ValidateConfig();
 		ValidateConfig &operator=(const ValidateConfig &other);
