@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:05:06 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 12:34:40 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 10:37:04 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -249,7 +249,7 @@ void HttpServer::handleClientRead(int fd) {
 			
 			MapString newHeaders = ClientValidated.getHeaders();
 			for (MapString::const_iterator it = newHeaders.begin(); it != newHeaders.end(); ++it) {
-				std::clog << "  " << it->first << ": ";
+				// std::clog << "  " << it->first << ": ";
 				std::vector<std::string> values = it->second;
 				for (size_t i = 0; i < values.size(); ++i) {
 					currentRequestParams[it->first].push_back(values[i]);

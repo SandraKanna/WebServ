@@ -18,12 +18,55 @@
     </nav>
 
     <div class="container">
-        <h2>Submit Your Name</h2>
+        <h2>What's your name?</h2>
         <form action="/cgi-bin/process.py" method="post">
-            <label for="firstname">First Name:</label>
+            <label for="firstname">Enter your name:</label>
             <input type="text" id="firstname" name="firstname" required>
             <button type="submit">Submit</button>
         </form>
     </div>
 </body>
 </html>
+
+
+
+<!-- https://computer.howstuffworks.com/cgi4.htm -->
+
+<!-- 
+<html>
+<body>
+  <h1>A super-simple form<h1>
+  <FORM METHOD=GET ACTION="https://www.howstuffworks.com/
+cgi-bin/simpleform.cgi">
+  Enter Your Name:
+  <input name="Name" size=20 maxlength=50>
+  <P>
+  <INPUT TYPE=submit value="Submit">
+  <INPUT TYPE=reset value="Reset">
+  </FORM>
+</body>
+</html> -->
+
+<!-- Env vars possible to check with CGI:
+
+
+AUTH_TYPE
+CONTENT_LENGTH
+CONTENT_TYPE
+GATEWAY_INTERFACE
+HTTP_ACCEPT
+HTTP_USER_AGENT
+PATH_INFO
+PATH_TRANSLATED
+QUERY_STRING
+REMOTE_ADDR
+REMOTE_HOST
+REMOTE_IDENT
+REMOTE_USER
+REQUEST_METHOD
+SCRIPT_NAME
+SERVER_NAME
+SERVER_PORT
+SERVER_PROTOCOL
+SERVER_SOFTWARE
+ -->
