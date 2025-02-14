@@ -3,66 +3,14 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/12 14:22:23 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/13 18:03:18 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpResponse.hpp"
-
-
-/*
-	Examples de contenu de la Map avec les keys necessaires pour build les reponses:
-	
-	UPOLAD:
-	{
-		{"Method", {"POST"}},
-		{"Path", {"/upload"}},
-		{"Content-Type", {"multipart/form-data"}},
-		{"filename", {"photo.png"}},
-		{"file-content", {"<binary_content>"}},
-		{"file-type", {"image/png"}}
-	}
-	{
-		{"Method", {"POST"}},
-		{"Path", {"/upload"}},
-		{"Content-Type", {"multipart/form-data"}},
-		{"filename", {"photo.png"}},
-		{"file-content", {"<binary_content>"}},
-		{"file-type", {"image/png"}},
-		{"description", {"A beautiful sunset"}},
-		{"author", {"John Doe"}}
-	}
-
-	SUBMIT:
-		{"Method", {"POST"}},
-		{"Path", {"/contact"}},
-		{"Content-Type", {"application/x-www-form-urlencoded"}},
-		{"firstname", {"John"}},
-		{"email", {"john@example.com"}},
-		{"message", {"Hello, I need help with my account."}}
-
-	UPDATE RESOURCE:
-	{
-		{"Method", {"PUT"}},
-		{"Path", {"/profile"}},
-		{"Content-Type", {"application/json"}},
-		{"body", {"{\"firstname\": \"John\", \"lastname\": \"Doe\", \"email\": \"john@example.com\"}"}}
-	}
-
-	DELETE:
-	{
-		{"Method", {"DELETE"}},
-		{"Path", {"/file"}},
-		{"Query-String", {"id=12345"}},  // resource a supprimer
-		{"Authorization", {"Bearer <token>"}}
-	}
-
-	redirections
-	https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/300
-*/
 
 HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir)
 	: _Config(Config)
@@ -71,26 +19,31 @@ HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& request
 	, _statusCode(200)
 	, _response("") {
 	
-	// std::cerr << "Debug in constructor HTTP response:\n";
-	// for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
-	// 	std::cerr << "  " << it->first << ": ";
-	// 	for (size_t i = 0; i < it->second.size(); ++i) {
-	// 		std::cerr << it->second[i];
-	// 		if (i != it->second.size() - 1)
-	// 			std::cerr << ", ";
-	// 	}
-	// 	std::cerr << std::endl;
-	// }
+	std::cerr << "Debug in constructor HTTP response:\n";
+	for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
+		std::cerr << "  " << it->first << ": ";
+		for (size_t i = 0; i < it->second.size(); ++i) {
+			std::cerr << it->second[i];
+			if (i != it->second.size() - 1)
+				std::cerr << ", ";
+		}
+		std::cerr << std::endl;
+	}
 	this->handleRequest();
 }
 
 HttpResponse::~HttpResponse() {}
 
+// ==================== GETTER ==================== //
+
+std::string HttpResponse::getResponse() const {
+	return (_response);
+}
+
 // ==================== BUILD THE RESPONSE ==================== //
 
 void HttpResponse::handleRequest() {
 	std::string method = _requestParams.at("Method")[0];
-	// pas de switch case car on traite de strings
 	if (method == "GET") {
 		handleGET();
 	} else if (method == "POST") {
@@ -100,26 +53,9 @@ void HttpResponse::handleRequest() {
 	} else {
 		_statusCode = 405;
 		std::string content = getErrorPage(405);
-		_response = createResponse(content, "text/html");
+		_response = createResponse(content, "text/html", "");
 	}
-
-	// } else if (method == "PUT") {
-	// 	handlePUT();
 }
-
-// std::string HttpResponse::createResponse(const std::string& content, const std::string& contentType) {
-// 	char length[32];
-// 	sprintf(length, "%lu", content.length());
-// 	// std::cerr << "Debug content type: " << contentType << std::endl;
-// 	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
-// 	headers += "Content-Type: " + contentType + "\r\n";
-// 	headers += "Content-Length: ";
-// 	headers += length;
-// 	headers += "\r\nConnection: keep-alive\r\n\r\n";
-	
-// 	return (headers + content);
-// }
-
 
 std::string compressGzip(const std::string &str) {
 	if (str.empty())
@@ -167,56 +103,60 @@ std::string compressGzip(const std::string &str) {
 	return (outstring);
 }
 
-std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType) {
-	std::string finalContent = content;
-	std::string finalContentType = contentType;
+std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType, const std::string &filename = "") {
+    std::string finalContent = content;
+    std::string finalContentType = contentType;
 
-	// check if compression allowed in server config
-	bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
-	// check if cliente accepts compression
-	std::string acceptEncoding = "";
-	if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
-		acceptEncoding = _requestParams["Accept-Encoding"][0];
-	}
-	bool clientAcceptsGzip = (acceptEncoding.find("gzip") != std::string::npos);
-	// check if content type can be compressed
-	bool typeAllowed = false;
-	std::vector<std::string> gzipTypes = _Config.getStringList("GZIP_TYPES");
-	for (size_t i = 0; i < gzipTypes.size(); ++i) {
-		// std::cerr << "Debug gzip type: " << gzipTypes[i] << std::endl;
-		if (gzipTypes[i] == contentType) {
-			typeAllowed = true;
-			break;
-		}
-	}
-	// compress if all checks OK
-	if (enableGzip && typeAllowed && clientAcceptsGzip) {
-		finalContent = compressGzip(content);
-		// std::cerr << "Debug compressed content size: " << finalContent.size() << std::endl;
-	}
-	
-	char length[32];
-	sprintf(length, "%lu", finalContent.length());
-	
-	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
-	headers += "Content-Type: " + finalContentType + "\r\n";
-	if (enableGzip && typeAllowed && clientAcceptsGzip) {
-		headers += "Content-Encoding: gzip\r\n";
-		headers += "Vary: Accept-Encoding\r\n";
-	}
-	headers += "Content-Length: " + std::string(length) + "\r\n";
-	
-	std::string method = _requestParams.at("Method")[0];
-	if (method == "POST")
-		headers += "Connection: close\r\n\r\n";
-	else
-		headers += "Connection: keep-alive\r\n\r\n";
-	
-	return (headers + finalContent);
-}
+    // Check if compression is allowed in the server config
+    bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
 
-std::string HttpResponse::getResponse() const {
-	return (_response);
+    // Check if client accepts compression
+    std::string acceptEncoding = "";
+    if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
+        acceptEncoding = _requestParams["Accept-Encoding"][0];
+    }
+    bool clientAcceptsGzip = (acceptEncoding.find("gzip") != std::string::npos);
+
+    // Check if content type can be compressed
+    bool typeAllowed = false;
+    std::vector<std::string> gzipTypes = _Config.getStringList("GZIP_TYPES");
+    for (size_t i = 0; i < gzipTypes.size(); ++i) {
+        if (gzipTypes[i] == contentType) {
+            typeAllowed = true;
+            break;
+        }
+    }
+
+    // No compress images or binary files
+    bool isBinaryFile = (contentType.find("image/") != std::string::npos ||
+                         contentType.find("video/") != std::string::npos ||
+                         contentType.find("audio/") != std::string::npos ||
+                         contentType.find("application/octet-stream") != std::string::npos);
+
+    if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
+        finalContent = compressGzip(content);
+    }
+
+    char length[32];
+    sprintf(length, "%lu", finalContent.length());
+
+    std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
+    headers += "Content-Type: " + finalContentType + "\r\n";
+
+    // If it's an image or binary file and filename is provided, force download
+    if (isBinaryFile && !filename.empty()) {
+        headers += "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n";
+    }
+
+    if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
+        headers += "Content-Encoding: gzip\r\n";
+        headers += "Vary: Accept-Encoding\r\n";
+    }
+
+    headers += "Content-Length: " + std::string(length) + "\r\n";
+    headers += "Connection: keep-alive\r\n\r\n";
+
+    return (headers + finalContent);
 }
 
 // ==================== HANDLE REQUEST: GET, POST, DELETE, PUT ==================== //
@@ -225,11 +165,16 @@ void HttpResponse::handleGET() {
 	std::string path = _requestParams.at("Path")[0];
 	std::string fullPath = _staticPath + path;
 	
+	std::cerr << "Debug in GET for " << fullPath << std::endl;
+	if (isCGI(path)) {
+        handleCGI("GET");
+        return;
+    }
 	// std::cerr << "Debug1: Full Path: " << fullPath << std::endl;
 	std::string content;
 	 if (path == "/") {
 		content = readFile(fullPath + "index.html");
-		_response = createResponse(content, "text/html");
+		_response = createResponse(content, "text/html", "");
 		return;
 	}
 
@@ -239,7 +184,7 @@ void HttpResponse::handleGET() {
 			_statusCode = 404;
 			content = getErrorPage(404);
 		}
-		_response = createResponse(content, "text/html");
+		_response = createResponse(content, "text/html", "");
 		return;
 	}
 
@@ -247,63 +192,53 @@ void HttpResponse::handleGET() {
 		content = readFile(fullPath);
 		// std::cerr << "Debug2 Full Path: " << fullPath << std::endl;
 		std::string contentType = tagContentType(fullPath);
-
+		std::string filename = fullPath.substr(fullPath.find_last_of('/') + 1);
+		
 		if (contentType.find("image/") != std::string::npos) {
-			std::string imageHtml = "<html><body style=\"text-align:center;\">";
-			imageHtml += "<img src=\"" + path + "\" alt=\"Image\">";
-			imageHtml += "<br><a href=\"/index.html\">Back</a></body></html>";
+			// std::string imageHtml = "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n";
+			// _response = createResponse(imageHtml, "text/html");
+			_response = createResponse(content, contentType, filename); 
 		}
-		_response = createResponse(content, contentType);
+		else {
+			_response = createResponse(content, contentType, "");
+		}
 		_statusCode = 200;
-	} else {
-		_statusCode = 404;
-		content = getErrorPage(404);
-		_response = createResponse(content, "text/html");
+		return;
 	}
+	_statusCode = 404;
+	content = getErrorPage(404);
+	_response = createResponse(content, "text/html", "");
 }
 
-// rajouter filename dans les parametres pour pouvoir envoyer le fichier pour telechargement:
-// headers += "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n";
-void HttpResponse::handlePOST() {
-	// a rajouter dans le parsing:
-	// firstname (pour submit du html), 
-	// donnees des fichiers: filename (pour upload), file-content (contenu du binaire), file-type (image.png, image/jpeg, etc)
-	// multipart/form-data pour la transmission de donnees (fichiers)
-	std::string content;
-	if (_requestParams.find("firstname") != _requestParams.end() && !_requestParams["firstname"].empty()) {
-		std::string name = _requestParams["firstname"][0];
-		content = "<html><head><link rel=\"stylesheet\" href=\"/style.css\"></head><body>";
-		content += "<h1>Hello " + name + "</h1>";
-		content += "<div class=\"back-button\"><a href=\"/index.html\">Back</a></div>";
-		content += "</body></html>";
-		_statusCode = 200;
-	} else {
-		content = getErrorPage(500);
-		content += "<a href=\"/index.html\">Back</a>";
-		content += "</body></html>";
-		_statusCode = 500;
-	}
-	_response = createResponse(content, "text/html");
-	// headers += "\r\nConnection: close\r\n\r\n"; --> a rajouter dans la reponse pour le request POST
 
+void HttpResponse::handlePOST() {
+	std::string path = _requestParams.at("Path")[0];
+	// std::cerr << "Debug in POST for " << path << std::endl;
+	if (isCGI(path)) {
+        handleCGI("POST");
+        return;
+    }
+	std::string content;
+	content = getErrorPage(500);
+	content += "<a href=\"/index.html\">Back</a>";
+	content += "</body></html>";
+	_statusCode = 500;
+	_response = createResponse(content, "text/html", "");
 }
 
 void HttpResponse::handlePUT() {
-	// a rajouter dans le parsing:
 	// dans les headers: Cookies et Authorization pour savoir si le client a le droit de mettre a jour des resources
 
 	_statusCode = 418;
 	std::string content = getErrorPage(418);
-	_response = createResponse(content, "text/html");
+	_response = createResponse(content, "text/html", "");
 }
 
 void HttpResponse::handleDELETE() {
-	// a rajouter dans le parsing:
-	// Query Strings (/resource?id=123) pour pouvoir acceder a la resource demandee
 	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
    _statusCode = 401;
    std::string content = getErrorPage(401);
-   _response = createResponse(content, "text/html");
+   _response = createResponse(content, "text/html", "");
 
 
 }
@@ -414,3 +349,8 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 		default: return "Unknown Status";
 	}
 }
+
+bool HttpResponse::isCGI(const std::string &path) {
+    return (path.find("/cgi-bin/") == 0);
+}
+

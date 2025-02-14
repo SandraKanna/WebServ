@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Style.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/12 14:17:04 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/12 19:56:50 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@
 #include <cstdio> // sprintf
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <signal.h> // signal
 
 //errors
@@ -38,13 +39,15 @@
 #include <set>
 
 //system and network
-#include <fcntl.h>
+#include <fcntl.h> // to monitor open fds properties like O_NONBLOCK, mode non bloquant
 #include <sys/socket.h>
 #include <sys/epoll.h>
 #include <netinet/in.h>
 #include <sys/select.h> // FD_SETSIZE
 #include <sys/stat.h> // to check if path exists
 #include <unistd.h> // for socket(AF_INET, SOCK_STREAM, 0);
+#include <sys/types.h>
+#include <sys/wait.h>
 
 // certificates ssl
 #include <openssl/ssl.h>
