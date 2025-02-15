@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/14 20:49:26 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/15 18:57:05 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@ class ValidateConfig {
 
 		// Getters
 		int getInt(const std::string &key) const;
+		bool getBool(const std::string &key) const;
 		std::string getString(const std::string &key) const;
 		std::vector<u_int16_t> getPorts() const;
 		std::vector<int> getIntList(const std::string &key) const;
@@ -38,13 +39,13 @@ class ValidateConfig {
 		void validate();
 
 		// helpers
-		void validateNumericValues();
+		void validateSingleValues();
 		void validateRanges();
 		std::vector<int> parseRange(const std::string &value) const;
 		void validatePorts();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
-		
+		bool hasRange(std::vector<std::string> const &values) const;
 
 		// Empecher l'assignation et l'init sans parametres
 		ValidateConfig();

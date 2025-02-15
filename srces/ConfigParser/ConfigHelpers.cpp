@@ -6,32 +6,24 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/14 20:59:34 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/15 17:55:29 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ValidateConfig.hpp"
 
-// ----------------- VALIDATION HELPERS -------------------- //
+// ----------------- VALIDATION METHODS -------------------- //
 
 void ValidateConfig::validateRanges() {
 	for (MapString::iterator it = _configOk.begin(); it != _configOk.end(); ++it) {
 		const std::string key = it->first;
 		std::vector<std::string> &values = it->second;
-
-		bool hasRange = false;
-		for (size_t i = 0; i < values.size(); ++i) {
-			if (values[i].find(':') != std::string::npos) {
-				hasRange = true;
-				break;
-			}
-		}
-		if (!hasRange) {
+		if (!hasRange(values)) {
 			continue;
 		}
+		
 		std::vector<std::string> expandedValues;
 		std::vector<int> numericValues;
-		
 		for (size_t i = 0; i < values.size(); ++i) {
 			const std::string &token = values[i];
 			if (token.find(':') != std::string::npos) {
@@ -87,7 +79,7 @@ void ValidateConfig::validatePorts() {
 		char* endptr;
 		long port = std::strtol(token.c_str(), &endptr, 10);
 		if (*endptr == '\0') {
-			rangePorts.push_back(static_cast<int>(port));
+			rangePorts.push_back(static_cast<u_int16_t>(port));
 		}
 
 		for (size_t j = 0; j < rangePorts.size(); ++j) {
@@ -110,7 +102,16 @@ void ValidateConfig::validatePorts() {
 	_configOkInt["PORTS"] = validPorts;
 }
 
-// --------------  PARSING HELPERS ---------------- //
+// --------------  NUMERIC VALUES PARSING HELPERS ---------------- //
+
+bool ValidateConfig::hasRange(std::vector<std::string> const &values) const {
+	for (size_t i = 0; i < values.size(); ++i) {
+		if (values[i].find(':') != std::string::npos) {
+			return (true);
+		}
+	}
+	return (false);
+}
 
 std::vector<int> ValidateConfig::parseRange(const std::string &value) const {
 	std::vector<int> result;
@@ -141,11 +142,10 @@ std::vector<int> ValidateConfig::parseRange(const std::string &value) const {
 	for (long i = startVal; i <= endVal; ++i) {
 		result.push_back(static_cast<int>(i));
 	}
-
 	return (result);
 }
 
-void ValidateConfig::validateNumericValues() {
+void ValidateConfig::validateSingleValues() {
 	for (MapString::iterator it = _configOk.begin(); it != _configOk.end(); ++it) {
 		const std::string& key = it->first;
 		const std::vector<std::string>& strValues = it->second;
@@ -154,13 +154,12 @@ void ValidateConfig::validateNumericValues() {
 			MapString::const_iterator it = _configOk.find(key);
 			if (it->second.empty()) {
 				// continue;
-				throw std::runtime_error("Empty field at: " + key);
+				throw std::runtime_error("Empty config parameter at: " + key);
 			}
 			char* endptr;
 			long number = std::strtol(it->second[i].c_str(), &endptr, 10);
 			if (*endptr != '\0') {
 				continue;
-				// throw std::runtime_error("Invalid range format: " + value);
 			}
 			if (number < 0 || number > INT_MAX) {
 				// continue;
