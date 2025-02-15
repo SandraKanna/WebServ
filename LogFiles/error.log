@@ -1,3 +1,192 @@
 
 	15/02/2025 10:59:16
 Error: Permission denied
+
+	15/02/2025 11:00:40
+
+============== Debug: Parsing HTTP request ====================
+Method: GET
+Path: /
+Version: HTTP/1.1
+Headers:
+  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+  Accept-Encoding: gzip, deflate, br, zstd
+  Accept-Language: en-US,en;q=0.5
+  Connection: keep-alive
+  Host: localhost:8080
+  Priority: u=0, i
+  Sec-Fetch-Dest: document
+  Sec-Fetch-Mode: navigate
+  Sec-Fetch-Site: none
+  Sec-Fetch-User: ?1
+  Upgrade-Insecure-Requests: 1
+  User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0
+================================================================
+
+Debug: Response for GET request to /:
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 881
+Connection: keep-alive
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Test Website</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+
+[continues...]
+
+============== Debug: Parsing HTTP request ====================
+Method: GET
+Path: /style.css
+Version: HTTP/1.1
+Headers:
+  Accept: text/css,*/*;q=0.1
+  Accept-Encoding: gzip, deflate, br, zstd
+  Accept-Language: en-US,en;q=0.5
+  Connection: keep-alive
+  Host: localhost:8080
+  Priority: u=2
+  Referer: http://localhost:8080/
+  Sec-Fetch-Dest: style
+  Sec-Fetch-Mode: no-cors
+  Sec-Fetch-Site: same-origin
+  User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0
+================================================================
+
+Debug: Response for GET request to /style.css:
+HTTP/1.1 200 OK
+Content-Type: text/css
+Content-Length: 1146
+Connection: keep-alive
+
+/* styles.css */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+}
+
+header, nav {
+    background-color: #333;
+
+[continues...]
+
+============== Debug: Parsing HTTP request ====================
+Method: GET
+Path: /favicon.ico
+Version: HTTP/1.1
+Headers:
+  Accept: image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5
+  Accept-Encoding: gzip, deflate, br, zstd
+  Accept-Language: en-US,en;q=0.5
+  Connection: keep-alive
+  Host: localhost:8080
+  Priority: u=6
+  Referer: http://localhost:8080/
+  Sec-Fetch-Dest: image
+  Sec-Fetch-Mode: no-cors
+  Sec-Fetch-Site: same-origin
+  User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0
+================================================================
+
+Debug: Response for GET request to /favicon.ico:
+HTTP/1.1 404 Not Found
+Content-Type: text/html
+Content-Length: 719
+Connection: keep-alive
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 Not Found</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+
+[continues...]
+
+============== Debug: Parsing HTTP request ====================
+Method: GET
+Path: /
+Version: HTTP/1.1
+Headers:
+  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+  Accept-Encoding: gzip, deflate, br, zstd
+  Accept-Language: en-US,en;q=0.5
+  Connection: keep-alive
+  Host: localhost:8080
+  Priority: u=0, i
+  Sec-Fetch-Dest: document
+  Sec-Fetch-Mode: navigate
+  Sec-Fetch-Site: none
+  Sec-Fetch-User: ?1
+  Upgrade-Insecure-Requests: 1
+  User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0
+================================================================
+
+Debug: Response for GET request to /:
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 881
+Connection: keep-alive
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Test Website</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+
+[continues...]
+
+============== Debug: Parsing HTTP request ====================
+Method: GET
+Path: /style.css
+Version: HTTP/1.1
+Headers:
+  Accept: text/css,*/*;q=0.1
+  Accept-Encoding: gzip, deflate, br, zstd
+  Accept-Language: en-US,en;q=0.5
+  Connection: keep-alive
+  Host: localhost:8080
+  Priority: u=2
+  Referer: http://localhost:8080/
+  Sec-Fetch-Dest: style
+  Sec-Fetch-Mode: no-cors
+  Sec-Fetch-Site: same-origin
+  User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0
+================================================================
+
+Debug: Response for GET request to /style.css:
+HTTP/1.1 200 OK
+Content-Type: text/css
+Content-Length: 1146
+Connection: keep-alive
+
+/* styles.css */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+}
+
+header, nav {
+    background-color: #333;
+
+[continues...]
