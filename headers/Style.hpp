@@ -24,6 +24,7 @@
 #include <cstdio> // sprintf
 #include <cctype>
 #include <cstdlib>
+#include <ctime>
 // #include <stdio.h> ?
 
 //errors
