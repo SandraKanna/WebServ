@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/15 18:56:24 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/16 12:41:19 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,8 +82,8 @@ void ValidateConfig::validate() {
 		_configOk["MAX_PACKET_SIZE"].push_back("1024");
 		_configOkInt["MAX_PACKET_SIZE"].push_back(1024);
 	} else {
-		if (it->second[0] > 16384) {
-			throw std::runtime_error("BUFFER_SIZE exceeds the allowed value (1KB).");
+		if (it->second[0] > 1048576) {
+			throw std::runtime_error("MAX_PACKET_SIZE exceeds the allowed value (1MB).");
 		}
 	}
 		
@@ -104,12 +104,12 @@ void ValidateConfig::validate() {
 	it = _configOkInt.find("MAX_EVENTS");
 	if (it == _configOkInt.end()) {
 		// Assign default value if not defined
-		std::clog << CYAN "Assigning default MAX_EVENTS value: 1KB" DEFAULT << std::endl;
+		std::clog << CYAN "Assigning default MAX_EVENTS value: 1024" DEFAULT << std::endl;
 		_configOk["MAX_EVENTS"].push_back("1024");
 		_configOkInt["MAX_EVENTS"].push_back(1024);
 	} else {
 		if (it->second[0] > 1024) {
-			throw std::runtime_error("MAX_EVENTS exceeds the allowed value (1KB).");
+			throw std::runtime_error("MAX_EVENTS exceeds the allowed value (1024).");
 		}
 	}
 
