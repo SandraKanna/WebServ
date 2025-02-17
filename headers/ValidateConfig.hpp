@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/12 14:49:50 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/17 10:50:39 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,11 +22,13 @@ class ValidateConfig {
 
 		// Getters
 		int getInt(const std::string &key) const;
+		bool isBool(const std::string &key) const;
 		std::string getString(const std::string &key) const;
 		std::vector<u_int16_t> getPorts() const;
 		std::vector<int> getIntList(const std::string &key) const;
 		std::vector<std::string> getStringList(const std::string &key) const;
 		const MapString& getConfig() const;
+		const MapInt& getConfigInt() const;
 		void setPorts(const std::vector<u_int16_t> &ports);
 
 	private:
@@ -35,13 +37,16 @@ class ValidateConfig {
 		MapInt _configOkInt;
 
 		void validate();
+
+		// helpers
+		void validateSingleValues();
+		void validateRanges();
+		std::vector<int> parseRange(const std::string &value) const;
+		void validatePorts();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
-		// bool isPortAvailable(int port) const;
-		void validatePorts();
-		void validateRanges();
-		std::vector<long> parseRange(const std::string &value) const;
-		
+		bool hasRange(std::vector<std::string> const &values) const;
+
 		// Empecher l'assignation et l'init sans parametres
 		ValidateConfig();
 		ValidateConfig &operator=(const ValidateConfig &other);
