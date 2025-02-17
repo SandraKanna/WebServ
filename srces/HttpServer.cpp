@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/17 16:09:31 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 16:25:48 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -146,6 +146,8 @@ void HttpServer::addToEpoll(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
+	if (_Config.getString("EPOLL_MODE") == "ET")
+		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0)
 		throw ServerException("Failed to add the socket to Epoll");
 }
@@ -303,7 +305,7 @@ void HttpServer::acceptClient(int server_fd) {
 		throw ServerException("Failed when configuring the non-blocking mode for the client's Socket");
 	}
 
-	addToEpoll(client_fd, EPOLLIN | EPOLLET);
+	addToEpoll(client_fd, EPOLLIN);
 	_client_data[client_fd] = ClientData();
 }
 
