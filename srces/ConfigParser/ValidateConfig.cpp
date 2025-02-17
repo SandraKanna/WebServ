@@ -36,6 +36,7 @@ void ValidateConfig::validate() {
 
 	// --- Required: check valid PORTS ---
 	validatePorts();
+	validateSSLPorts();
 
 	// --- Required: DOCUMENT_ROOT has valid path ---
 	MapString::iterator itStr = _configOk.find("DOCUMENT_ROOT");
@@ -183,6 +184,18 @@ std::vector<u_int16_t> ValidateConfig::getPorts() const {
 	return (result);
 }
 
+std::vector<u_int16_t> ValidateConfig::getSSLPorts() const {
+	MapInt::const_iterator it = _configOkInt.find("PORTS_SSL");
+	if (it == _configOkInt.end()) {
+		throw std::runtime_error("Key not found: PORTS_SSL");
+	}
+	std::vector<u_int16_t> result;
+	for (size_t i = 0; i < it->second.size(); ++i) {
+		result.push_back(static_cast<u_int16_t>(it->second[i]));
+	}
+	return (result);
+}
+
 std::vector<int> ValidateConfig::getIntList(const std::string &key) const {
 	MapInt::const_iterator it = _configOkInt.find(key);
 	if (it == _configOkInt.end()) {
@@ -210,4 +223,8 @@ const MapInt& ValidateConfig::getConfigInt() const {
 // ----------------- SETTERS -------------------- //
 void ValidateConfig::setPorts(const std::vector<u_int16_t> &ports) {
 	_configOkInt["PORTS"] = std::vector<int>(ports.begin(), ports.end());
+}
+
+void ValidateConfig::setSSLPorts(const std::vector<u_int16_t> &ports) {
+	_configOkInt["PORTS_SSL"] = std::vector<int>(ports.begin(), ports.end());
 }

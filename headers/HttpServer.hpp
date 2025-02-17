@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 08:37:34 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 15:20:51 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,10 +41,13 @@ private:
 	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
+	std::map<int, SSL_CTX*> _ssl_contexts; // map des contextes SSL
+	std::map<int, SSL*> _ssl_connections; // map des connexions SSL
 
 	std::map<int, ClientData> _client_data;
 	
 	void initializeSockets();
+	void initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int16_t> &portsOK);
 	void handleEvents();
 	void acceptClient(int server_fd);
 	void handleClientRead(int fd);
@@ -53,6 +56,13 @@ private:
 	void addToEpoll(int fd, int events);
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
+
+	// Gérer les connexions SSL
+	SSL_CTX *createSSLContext();
+	void cleanupSSL();
+
+	// Extraite le Host de la requete client
+	std::string extractHost(const char *request);
 
 	// Empecher la copie
 	HttpServer(const HttpServer &other);

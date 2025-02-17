@@ -49,6 +49,10 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
+// certificates ssl
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+
 // data compression
 #include <zlib.h> //deflateInit
 

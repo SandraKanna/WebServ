@@ -49,6 +49,7 @@ int main(int argc, char **argv) {
 		server_ptr = &server;
 		signal(SIGINT, handle_signal);
 		signal(SIGQUIT, handle_signal);
+		signal(SIGPIPE, SIG_IGN);
 		server.start();
 	}
 	catch (const std::exception &e) {

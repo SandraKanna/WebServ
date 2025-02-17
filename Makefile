@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: skanna <skanna@student.42.fr>              +#+  +:+       +#+         #
+#    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/02/12 14:20:43 by skanna           ###   ########.fr        #
+#    Updated: 2025/02/17 09:20:17 by pdeson           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -35,12 +35,14 @@ PRINT_PREFIX = $(BOLD)$(GREY_DARK)[ $(RESET)$(GREY_LIGHT)$(NAME)\
 
 CC 				= @c++
 CFLAGS 			= -Werror -Wall -Wextra -std=c++98 -Iheaders
-LDFLAGS			= -lz
+LDFLAGS			= -lz -lssl -lcrypto
 SRC_DIR			= srces/
 OBJ_DIR			= .objs/
 SRCES			= $(shell find $(SRC_DIR) -name "*.cpp")
 OBJS			= $(patsubst $(SRC_DIR)%.cpp, $(OBJ_DIR)%.o, $(SRCES))
 CONF_FILE		= ./conf/server.conf
+SSL_CERTIFICATE	= ./conf/server.crt
+SSL_KEY			= ./conf/server.key
 
 # Variables pour Docker
 NGINX_IMAGE = nginx_testsite
@@ -54,7 +56,24 @@ NUM_FILES		=	$(words $(SRCES))
 BAR_LENGTH		=	$(shell echo "$$(($(NUM_FILES)*1))")
 
 # Cibles principales
-all: $(NAME)
+all: create_ssl create_hostname $(NAME)
+
+# Règle pour créer les fichiers SSL s'ils n'existent pas déjà
+create_ssl:
+	@if [ -f $(SSL_CERTIFICATE) ] && [ -f $(SSL_KEY) ]; then \
+		echo "$(PRINT_PREFIX)$(YELLOW) SSL certificate already exists.$(WHITE)"; \
+	else \
+		openssl req -x509 -nodes -keyout $(SSL_KEY) -out $(SSL_CERTIFICATE) -subj "/C=FR/ST=France/L=Mulhouse/O=42/OU=Mulhouse/CN=DreamTeam" > /dev/null 2>&1; \
+		echo "$(PRINT_PREFIX)$(GREEN) SSL certificate created successfully!$(WHITE)"; \
+	fi
+
+create_hostname:
+	@if [ -f /etc/hosts ] && grep -q "dreamteam.42.fr"  /etc/hosts; then \
+		echo "$(PRINT_PREFIX)$(YELLOW) Hostname already exists.$(WHITE)"; \
+	else \
+		echo "127.0.0.1 dreamteam.42.fr" | tee -a /etc/hosts > /dev/null; \
+		echo "$(PRINT_PREFIX)$(GREEN) Hostname created successfully!$(WHITE)"; \
+	fi
 
 $(OBJ_DIR)%.o: $(SRC_DIR)%.cpp
 	@mkdir -p $(dir $@)
@@ -72,6 +91,7 @@ $(NAME): $(OBJS)
 
 debug: CFLAGS += -g3 -fsanitize=address
 debug: re
+
 
 # Gestion du serveur Http en C++
 run_http: all

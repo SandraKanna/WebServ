@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 11:51:25 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 11:42:34 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,39 +57,142 @@ ClientRequest::~ClientRequest() {
     return;
 }
 
-//     // Liste des méthodes HTTP valides
-// const std::set<std::string> validMethods = {"GET", "POST", "DELETE"};
+ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig &Config) {
+    // Définition des méthodes, chemins et versions HTTP valides
+    const std::vector<std::string> validMethods = Config.getStringList("ALLOWED_METHODS");
+    
+    const std::string validPathArray[] = {"/", "/medias", "/images"};
+    const std::vector<std::string> validPaths(validPathArray, validPathArray + sizeof(validPathArray) / sizeof(validPathArray[0]));
+    
+    const std::string validVersionsArray[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
+    const std::vector<std::string> validVersions(validVersionsArray, validVersionsArray + sizeof(validVersionsArray) / sizeof(validVersionsArray[0]));
+    
+    // std::map<std::string, std::vector<std::string> >::const_iterator it = _headers.find("User-Agent");
 
-// // Vérifier si la version HTTP est valide
-// bool isValidHttpVersion(const std::string& version) {
-//     return version == "HTTP/1.0" || version == "HTTP/1.1" || version == "HTTP/2.0";
-// }
+    bool isValid = true;
+    std::string errorMessage;
+    std::string errorPagePath;
 
-// // Vérifier si le chemin est valide (exemple basique)
-// bool isValidPath(const std::string& path) {
-//     return !path.empty() && path[0] == '/';
-// }
-
-// // Vérifier si l'exécution d'un script est demandée
-// bool isScriptExecution(const std::string& path) {
-//     return path == "/script.py";
-// }
-
-ClientRequest::ClientRequest(const ClientRequest &request) {
-    // if (validMethods.find(request._method) == validMethods.end()) {
-    //     throw std::invalid_argument("Methode HTTP invalide: " + request._method);
-    // }
-    // if (!isValidPath(request._path) && !isScriptExecution(request._path)) {
-    //     throw std::invalid_argument("Chemin invalide: " + request._path);
-    // }
-    // if (!isValidHttpVersion(request._version)) {
-    //     throw std::invalid_argument("Version HTTP invalide: " + request._version);
+    // Valider l'entête User-Agent
+    // if (it != _headers.end()) {
+    //     const std::string userAgents = it->second[0];
+    //     for (size_t i = 0; i < userAgents.size(); ++i) {
+    //         if (userAgents[i].find("Mozilla") != std::string::npos || userAgents[i].find("curl") != std::string::npos) {
+    //             ;
+    //         }
+    //     }
+    // } else {
+    //     isValid = false;
+    //     errorMessage = "User-Agent not found";
+    //     errorPagePath = "errorPages/error403.html"; // Page d'erreur pour User-Agent non trouvé
+    //     std::cerr << RED << errorMessage << DEFAULT << std::endl;
     // }
     
-    _method = request._method;
-    _path = request._path;
-    _version = request._version;
-    _headers = request._headers;
-    _body = request._body;
-    
+    // Valider la méthode HTTP
+    bool methodValid = false;
+    for (size_t i = 0; i < validMethods.size(); ++i) {
+        if (validMethods[i] == request._method) {
+            methodValid = true;
+            break;
+        }
+    }
+    if (methodValid) {
+        _method = request._method;
+    } else {
+        _method = "GET";
+        isValid = false;
+        errorMessage = "Invalid HTTP method: " + request._method;
+        errorPagePath = "errorPages/error405.html"; // Page d'erreur pour méthode non autorisée
+        std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    }
+
+    // // Valider le chemin
+    bool pathValid = false;
+    for (size_t i = 0; i < validPaths.size(); ++i) {
+        if (request._path.find(validPaths[i]) == 0) {
+            pathValid = true;
+            break;
+        }
+    }
+    if (pathValid) {
+        // Verifier si le path est un repertoire
+        struct stat buffer;
+        if (stat(request._path.c_str(), &buffer) == 0) {
+            if (S_ISDIR(buffer.st_mode)) {
+                // c'est un repertoire
+                if (std::find(validPaths.begin(), validPaths.end(), request._path) != validPaths.end()) {
+                    _path = "/index.html"; // Rediriger vers Index
+                } else {
+                    _path = "/errorPages"; // Page d'erreur pour chemin non trouvé
+                    isValid = false;
+                    errorMessage = "Unauthorized directory: " + request._path;
+                    errorPagePath = "errorPages/error401.html"; // Page d'erreur pour chemin non trouvé
+                    std::cerr << RED << errorMessage << DEFAULT << std::endl;
+                }
+            } else if (S_ISREG(buffer.st_mode)) {
+                // c'est un fichier
+                _path = request._path;
+            } else {
+                _path = "/errorPages";
+                isValid = false;
+                errorMessage = "Invalid path: " + request._path;
+                errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+                std::cerr << RED << errorMessage << DEFAULT << std::endl;
+            }
+        } else {
+            _path = "/errorPages";
+            isValid = false;
+            errorMessage = "File not found: " + request._path;
+            errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+            std::cerr << RED << errorMessage << DEFAULT << std::endl;
+        }
+    } else {
+        _path = "/errorPages";
+        isValid = false;
+        errorMessage = "Invalid path: " + request._path;
+        errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+        std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    }
+
+    // Valider la version HTTP
+    bool versionValid = false;
+    for (size_t i = 0; i < validVersions.size(); ++i) {
+        if (validVersions[i] == request._version) {
+            versionValid = true;
+            break;
+        }
+    }
+    if (versionValid) {
+        _version = request._version;
+    } else {
+        _version = "HTTP/1.1";
+        isValid = false;
+        errorMessage = "Invalid HTTP version: " + request._version;
+        errorPagePath = "errorPages/error500.html"; // Page d'erreur pour version HTTP non supportée
+        std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    }
+
+    if (isValid) {
+        // Copier les en-têtes et le corps
+        _headers = request._headers;
+        _body = request._body;
+        
+    } else { // Modifier la requête si le serveur doit retourner une page d'erreur
+        std::vector<std::string> errorHeaders;
+        errorHeaders.push_back("text/html");
+        setHeaders("Content-Type", errorHeaders);
+        _body.clear();
+        _body = loadErrorPage(errorPagePath, errorMessage);
+    }
+}
+
+std::string ClientRequest::loadErrorPage(const std::string &filePath, const std::string &errorMessage) {
+    std::ifstream file(filePath.c_str());
+    if (!file.is_open()) {
+        return "<html><body><h1>Error</h1><p>" + errorMessage + "</p></body></html>";
+    }
+
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
 }

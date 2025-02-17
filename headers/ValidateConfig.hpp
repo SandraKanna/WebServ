@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.hpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/17 10:50:39 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/17 11:20:18 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,11 +25,13 @@ class ValidateConfig {
 		bool isBool(const std::string &key) const;
 		std::string getString(const std::string &key) const;
 		std::vector<u_int16_t> getPorts() const;
+		std::vector<u_int16_t> getSSLPorts() const;
 		std::vector<int> getIntList(const std::string &key) const;
 		std::vector<std::string> getStringList(const std::string &key) const;
 		const MapString& getConfig() const;
 		const MapInt& getConfigInt() const;
 		void setPorts(const std::vector<u_int16_t> &ports);
+		void setSSLPorts(const std::vector<u_int16_t> &ports);
 
 	private:
 		MapString _rawConfig;
@@ -43,6 +45,7 @@ class ValidateConfig {
 		void validateRanges();
 		std::vector<int> parseRange(const std::string &value) const;
 		void validatePorts();
+		void validateSSLPorts();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
 		bool hasRange(std::vector<std::string> const &values) const;

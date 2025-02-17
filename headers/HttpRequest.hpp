@@ -6,13 +6,15 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/12 11:52:14 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/14 09:21:05 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include "Style.hpp"
+#include "ValidateConfig.hpp"
+
 
 class ClientRequest {
 private:
@@ -28,7 +30,7 @@ public:
     ~ClientRequest();
     // Déclaration de la fonction de parsing
     ClientRequest(const std::string& rawRequest);
-    ClientRequest(const ClientRequest &request);
+    ClientRequest(const ClientRequest &request, const ValidateConfig &Config);
     // Getters
     std::string getMethod() const { return _method; }
     std::string getPath() const { return _path; }
@@ -40,6 +42,9 @@ public:
     void setPath(const std::string& path) { _path = path; }
     void setVersion(const std::string& version) { _version = version; }
     void setHeaders(const MapString& headers) { _headers = headers; }
+    void setHeaders(const std::string& key, const std::vector<std::string>& values) { _headers[key] = values; }
     void setBody(const std::string& body) { _body = body; }
     
+    // Fonction de chargement de la page d'erreur
+    std::string loadErrorPage(const std::string &filePath, const std::string &errorMessage);
 };

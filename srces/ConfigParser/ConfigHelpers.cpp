@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigHelpers.cpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/15 17:55:29 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/17 11:39:13 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,7 +59,7 @@ bool ValidateConfig::isValidPath(const std::string &path) const {
 	struct stat buffer;
 	return (stat(path.c_str(), &buffer) == 0);
 }
-
+	
 // on n'accepte que localhost pour WebServ
 bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
 	return (ip == "127.0.0.1");
@@ -68,7 +68,7 @@ bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
 void ValidateConfig::validatePorts() {
 	MapString::iterator it = _configOk.find("PORTS");
 	if (it == _configOk.end() || it->second.empty()) {
-		throw std::runtime_error("The key PORTS should exist and have at least one value.");
+	throw std::runtime_error("The key PORTS should exist and have at least one value.");
 	}
 	std::vector<int> validPorts;
 	std::vector<std::string> validPortsStr;
@@ -81,7 +81,7 @@ void ValidateConfig::validatePorts() {
 		if (*endptr == '\0') {
 			rangePorts.push_back(static_cast<u_int16_t>(port));
 		}
-
+	
 		for (size_t j = 0; j < rangePorts.size(); ++j) {
 			int port = rangePorts[j];
 			// ignore invalid ports, only push the valid ones
@@ -100,7 +100,46 @@ void ValidateConfig::validatePorts() {
 	// store only valid ports in the config map
 	_configOk["PORTS"] = validPortsStr;
 	_configOkInt["PORTS"] = validPorts;
-}
+	
+	}
+
+void ValidateConfig::validateSSLPorts() {
+	MapString::iterator it = _configOk.find("PORTS_SSL");
+	if (it == _configOk.end() || it->second.empty()) {
+	throw std::runtime_error("The key PORTS_SSL should exist and have at least one value.");
+	}
+	std::vector<int> validPorts;
+	std::vector<std::string> validPortsStr;
+	
+	for (size_t i = 0; i < it->second.size(); ++i) {
+		const std::string& token = it->second[i];
+		std::vector<int> rangePorts;
+		char* endptr;
+		long port = std::strtol(token.c_str(), &endptr, 10);
+		if (*endptr == '\0') {
+			rangePorts.push_back(static_cast<int>(port));
+		}
+	
+		for (size_t j = 0; j < rangePorts.size(); ++j) {
+			int port = rangePorts[j];
+			// ignore invalid ports, only push the valid ones
+			if (port >= 1024 && port <= 65535) {
+				validPorts.push_back(port);
+				std::ostringstream oss;
+				oss << port;
+				validPortsStr.push_back(oss.str());
+			}
+		}
+	}
+	
+	if (validPorts.empty()) {
+		throw std::runtime_error("No valid PORTS_SSL in the config file.");
+	}
+	// store only valid ports in the config map
+	_configOk["PORTS_SSL"] = validPortsStr;
+	_configOkInt["PORTS_SSL"] = validPorts;
+	
+	}
 
 // --------------  NUMERIC VALUES PARSING HELPERS ---------------- //
 
