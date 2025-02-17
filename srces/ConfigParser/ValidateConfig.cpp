@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/16 13:49:56 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/17 10:51:11 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -152,7 +152,7 @@ int ValidateConfig::getInt(const std::string &key) const {
 	return (it->second[0]);
 }
 
-bool ValidateConfig::getBool(const std::string &key) const {
+bool ValidateConfig::isBool(const std::string &key) const {
     MapString::const_iterator it = _configOk.find(key);
     if (it == _configOk.end()) {
         throw std::runtime_error("Key not found: " + key);

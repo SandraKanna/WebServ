@@ -44,9 +44,6 @@ int main(int argc, char **argv) {
 			std::cout << std::endl;
 		}
 
-		std::cerr <<  "Debug bool DIR LIST: " << config.getBool("ENABLE_DIRECTORY_LISTING") << std::endl;
-		std::cerr <<  "Debug bool SSL: " << config.getBool("ENABLE_SSL") << std::endl;
-
 		// run the server and start browsing the DreamTeam42 website
 		HttpServer server(config);
 		server_ptr = &server;
