@@ -3,6 +3,7 @@
 void HttpResponse::handleCGI(const std::string &method) {
     std::string path = _requestParams.at("Path")[0];
     std::string scriptPath = _staticPath + path;
+    
 
     if (!fileExists(scriptPath)) {
         _statusCode = 404;
@@ -14,11 +15,15 @@ void HttpResponse::handleCGI(const std::string &method) {
     bool hasBody = false;
     std::string requestBody = "";
     if (method == "POST") {
+        std::cerr << RED "Debug in CGI for script " << scriptPath << DEFAULT << std::endl;
         MapString::iterator it = _requestParams.find("Body");
         if (it != _requestParams.end() && !it->second.empty()) {
             hasBody = true;
             requestBody = it->second[0];
+            std::cerr << RED "Debug in CGI for requestBody " << requestBody << DEFAULT << std::endl;
         }
+        else 
+            std::cerr << RED "Debug in CGI: NO  BODY " << DEFAULT << std::endl;
     }
 
     _response = runCGIScript(scriptPath, method, hasBody, requestBody);

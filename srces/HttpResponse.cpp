@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/13 18:03:18 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/17 17:27:55 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -170,7 +170,6 @@ void HttpResponse::handleGET() {
         handleCGI("GET");
         return;
     }
-	// std::cerr << "Debug1: Full Path: " << fullPath << std::endl;
 	std::string content;
 	 if (path == "/") {
 		content = readFile(fullPath + "index.html");
@@ -195,8 +194,6 @@ void HttpResponse::handleGET() {
 		std::string filename = fullPath.substr(fullPath.find_last_of('/') + 1);
 		
 		if (contentType.find("image/") != std::string::npos) {
-			// std::string imageHtml = "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n";
-			// _response = createResponse(imageHtml, "text/html");
 			_response = createResponse(content, contentType, filename); 
 		}
 		else {
@@ -213,7 +210,7 @@ void HttpResponse::handleGET() {
 
 void HttpResponse::handlePOST() {
 	std::string path = _requestParams.at("Path")[0];
-	// std::cerr << "Debug in POST for " << path << std::endl;
+	std::cerr << RED "Debug in POST for " << path << DEFAULT << std::endl;
 	if (isCGI(path)) {
         handleCGI("POST");
         return;
@@ -294,30 +291,33 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 
 std::string HttpResponse::tagContentType(const std::string &fullPath) {
 	// Tag Content-Type based on extension name for static content
-		std::string extension = fullPath.substr(fullPath.find_last_of('.') + 1);
-		std::string contentType;
+	std::string extension = fullPath.substr(fullPath.find_last_of('.') + 1);
+	std::string contentType;
+	
 
-		if (extension == "html" || extension == "htm") {
-			contentType = "text/html";
-		} else if (extension == "css") {
-			contentType = "text/css";
-		} else if (extension == "js") {
-			contentType = "application/javascript";
-		} else if (extension == "jpg" || extension == "jpeg") {
-			contentType = "image/jpeg";
-		} else if (extension == "png") {
-			contentType = "image/png";
-		} else if (extension == "gif") {
-			contentType = "image/gif";
-		} else if (extension == "bmp") {
-			contentType = "image/bmp";
-		} else if (extension == "ico") {
-			contentType = "image/x-icon";
-		} else if (extension == "pdf") {
-			contentType = "application/pdf";
-		} else {
-			contentType = "application/octet-stream";  // Default for binary files
-		}
+	std::cerr << "Debug TagContent path: " << fullPath << std::endl;
+	if (extension == "html" || extension == "htm") {
+		contentType = "text/html";
+	} else if (extension == "css") {
+		contentType = "text/css";
+	} else if (extension == "js") {
+		contentType = "application/javascript";
+	} else if (extension == "jpg" || extension == "jpeg") {
+		contentType = "image/jpeg";
+	} else if (extension == "png") {
+		contentType = "image/png";
+	} else if (extension == "gif") {
+		contentType = "image/gif";
+	} else if (extension == "bmp") {
+		contentType = "image/bmp";
+	} else if (extension == "ico") {
+		contentType = "image/x-icon";
+	} else if (extension == "pdf") {
+		contentType = "application/pdf";
+	} else {
+		contentType = "application/octet-stream";  // Default for binary files
+	}
+	std::cerr << "Debug TagContent type: " << contentType << std::endl;
 	return (contentType);
 }
 
