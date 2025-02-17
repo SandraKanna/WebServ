@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/12 12:37:43 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 10:51:11 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,10 +26,12 @@ ValidateConfig::ValidateConfig(const ValidateConfig &other)
 
 ValidateConfig::~ValidateConfig() {}
 
-
 // Check the required config data to initialize the server
 void ValidateConfig::validate() {
-	// --- Required: check general ranges are correct ---
+	// --- Required: check empty variables and single numbers (positive ints) ---
+	validateSingleValues();
+	
+	// --- Required: check ranges are correct and expand ---
 	validateRanges();
 
 	// --- Required: check valid PORTS ---
@@ -37,56 +39,132 @@ void ValidateConfig::validate() {
 	validateSSLPorts();
 
 	// --- Required: DOCUMENT_ROOT has valid path ---
-	MapString::iterator it = _configOk.find("DOCUMENT_ROOT");
-	if (it == _configOk.end() || it->second.empty() || !isValidPath(it->second[0])) {
-		throw std::runtime_error("DOCUMENT_ROOT is not defined or the path does not exist.");
+	MapString::iterator itStr = _configOk.find("DOCUMENT_ROOT");
+	if (itStr == _configOk.end() || !isValidPath(itStr->second[0])) {
+		throw std::runtime_error("DOCUMENT_ROOT path does not exist.");
+	}
+	// --- Required: valid IP address ---
+	itStr = _configOk.find("IP_ADDRESS");
+	if (!isValidIpAddress(itStr->second[0])) {
+		throw std::runtime_error("Invalid format for IP_ADDRESS");
 	}
 	
 	// --- Required: MAX_CONNECTIONS need to be defined ---
-	it = _configOk.find("MAX_CONNECTIONS");
-	if (it == _configOk.end() || it->second.empty()) {
-		// Assign default value if not defined
+	MapInt::iterator it = _configOkInt.find("MAX_CONNECTIONS");
+	if (it == _configOkInt.end()) {
+		std::clog << CYAN "Assigning default MAX_CONNECTIONS value: 1024" DEFAULT << std::endl;
 		_configOk["MAX_CONNECTIONS"].push_back("1024");
-		it = _configOk.find("MAX_CONNECTIONS");
-	}
-	{
-		char* endptr;
-		long maxCon = std::strtol(it->second[0].c_str(), &endptr, 10);
-		if (*endptr != '\0' || maxCon < 1) {
-			throw std::runtime_error("MAX_CONNECTIONS should be an integer greater than 0.");
-		}
-		if (maxCon > FD_SETSIZE) {
-			std::ostringstream oss;
-			oss << FD_SETSIZE;
-			throw std::runtime_error("MAX_CONNECTIONS should be smaller than FD_SETSIZE (" + oss.str() + ").");
+		_configOkInt["MAX_CONNECTIONS"].push_back(1024);
+		it = _configOkInt.find("MAX_CONNECTIONS");
+	} else {
+		if (it->second[0] > FD_SETSIZE) {
+			throw std::runtime_error("MAX_CONNECTIONS should be smaller than FD_SETSIZE.");
 		}
 	}
 	
-	// --- Required: valid IP address ---
-	it = _configOk.find("IP_ADDRESS");
-	if (it->second.empty() || !isValidIpAddress(it->second[0])) {
-		throw std::runtime_error("Invalid format for IP_ADDRESS");
-	}	
+	// --- Required: MAX_REQUEST_SIZE need to be defined ---
+	it = _configOkInt.find("MAX_REQUEST_SIZE");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default MAX_REQUEST_SIZE value: 1MB" DEFAULT << std::endl;
+		_configOk["MAX_REQUEST_SIZE"].push_back("1048576");
+		_configOkInt["MAX_REQUEST_SIZE"].push_back(1048576);
+	} else {
+		if (it->second[0] > 1048576) {
+			throw std::runtime_error("MAX_REQUEST_SIZE exceeds the allowed value (1MB).");
+		}
+	}
+	
+	// --- Required: MAX_PACKET_SIZE need to be defined ---
+	it = _configOkInt.find("MAX_PACKET_SIZE");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default MAX_PACKET_SIZE value: 1KB" DEFAULT << std::endl;
+		_configOk["MAX_PACKET_SIZE"].push_back("1024");
+		_configOkInt["MAX_PACKET_SIZE"].push_back(1024);
+	} else {
+		if (it->second[0] > 1048576) {
+			throw std::runtime_error("MAX_PACKET_SIZE exceeds the allowed value (1MB).");
+		}
+	}
+		
+	// --- Required: BUFFER_SIZE need to be defined for epoll ---
+	it = _configOkInt.find("BUFFER_SIZE");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default BUFFER_SIZE value: 16KB" DEFAULT << std::endl;
+		_configOk["BUFFER_SIZE"].push_back("16384");
+		_configOkInt["BUFFER_SIZE"].push_back(16384);
+	} else {
+		if (it->second[0] > 16384) {
+			throw std::runtime_error("BUFFER_SIZE exceeds the allowed value (16KB).");
+		}
+	}
+	
+	// --- Required: MAX_EVENTS need to be defined for epoll ---
+	it = _configOkInt.find("MAX_EVENTS");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default MAX_EVENTS value: 1024" DEFAULT << std::endl;
+		_configOk["MAX_EVENTS"].push_back("1024");
+		_configOkInt["MAX_EVENTS"].push_back(1024);
+	} else {
+		if (it->second[0] > 1024) {
+			throw std::runtime_error("MAX_EVENTS exceeds the allowed value (1024).");
+		}
+	}
 
-	//add check: BUFFER_SIZE = 16384;	 
-	//add check: CGI_BUFFER_SIZE = 8192;   
+	// --- Required: MAX_CGI_OUTPUT_SIZE need to be defined for CGI ---
+	it = _configOkInt.find("MAX_CGI_OUTPUT_SIZE");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default MAX_CGI_OUTPUT_SIZE value: 10MB" DEFAULT << std::endl;
+		_configOk["MAX_CGI_OUTPUT_SIZE"].push_back("10485760");
+		_configOkInt["MAX_CGI_OUTPUT_SIZE"].push_back(10485760);
+	} else {
+		if (it->second[0] > 10485760) {
+			throw std::runtime_error("MAX_CGI_OUTPUT_SIZE exceeds the allowed value (10MB).");
+		}
+	}
+
+	// --- Required: CGI_BUFFER_SIZE need to be defined for CGI ---
+	it = _configOkInt.find("CGI_BUFFER_SIZE");
+	if (it == _configOkInt.end()) {
+		// Assign default value if not defined
+		std::clog << CYAN "Assigning default CGI_BUFFER_SIZE value: 8KB" DEFAULT << std::endl;
+		_configOk["CGI_BUFFER_SIZE"].push_back("8192");
+		_configOkInt["CGI_BUFFER_SIZE"].push_back(8192);
+	} else {
+		if (it->second[0] > 8192) {
+			throw std::runtime_error("CGI_BUFFER_SIZE exceeds the allowed value (8KB).");
+		}
+	}
+  
 }
-
 
 
 // ----------------- GETTERS -------------------- //
 
 int ValidateConfig::getInt(const std::string &key) const {
-	MapString::const_iterator it = _configOk.find(key);
-	if (it == _configOk.end() || it->second.empty()) {
+	MapInt::const_iterator it = _configOkInt.find(key);
+	if (it == _configOkInt.end() || it->second.empty()) {
 		throw std::runtime_error("Key not found: " + key);
 	}
-	char* endptr;
-	long value = std::strtol(it->second[0].c_str(), &endptr, 10);
-	if (*endptr != '\0') {
-		throw std::runtime_error("Value for key " + key + " is not a valid integer.");
-	}
-	return (static_cast<int>(value));
+	return (it->second[0]);
+}
+
+bool ValidateConfig::isBool(const std::string &key) const {
+    MapString::const_iterator it = _configOk.find(key);
+    if (it == _configOk.end()) {
+        throw std::runtime_error("Key not found: " + key);
+    }
+    if (it->second[0] == "true") {
+        return true;
+    } else if (it->second[0] == "false") {
+        return false;
+    } else {
+        throw std::runtime_error("Value for key " + key + " is not a valid boolean");
+    }
 }
 
 std::string ValidateConfig::getString(const std::string &key) const {
@@ -99,9 +177,6 @@ std::string ValidateConfig::getString(const std::string &key) const {
 
 std::vector<u_int16_t> ValidateConfig::getPorts() const {
 	MapInt::const_iterator it = _configOkInt.find("PORTS");
-	if (it == _configOkInt.end()) {
-		throw std::runtime_error("Key not found: PORTS");
-	}
 	std::vector<u_int16_t> result;
 	for (size_t i = 0; i < it->second.size(); ++i) {
 		result.push_back(static_cast<u_int16_t>(it->second[i]));
@@ -139,6 +214,10 @@ std::vector<std::string> ValidateConfig::getStringList(const std::string &key) c
 
 const MapString& ValidateConfig::getConfig() const {
 	return (_configOk);
+}
+
+const MapInt& ValidateConfig::getConfigInt() const {
+	return (_configOkInt);
 }
 
 // ----------------- SETTERS -------------------- //

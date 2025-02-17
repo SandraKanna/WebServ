@@ -73,6 +73,8 @@
         "chrono": "cpp",
         "filesystem": "cpp",
         "variant": "cpp",
-        "queue": "cpp"
+        "queue": "cpp",
+        "__hash_table": "cpp",
+        "format": "cpp"
     }
 }
