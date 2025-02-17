@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/17 11:14:40 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 11:20:18 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,16 +39,17 @@ class ValidateConfig {
 		MapInt _configOkInt;
 
 		void validate();
+
+		// helpers
+		void validateSingleValues();
+		void validateRanges();
+		std::vector<int> parseRange(const std::string &value) const;
+		void validatePorts();
+		void validateSSLPorts();
 		bool isValidPath(const std::string &path) const;
 		bool isValidIpAddress(const std::string &ip) const;
 		bool hasRange(std::vector<std::string> const &values) const;
 
-		// bool isPortAvailable(int port) const;
-		void validatePorts();
-		void validateSSLPorts();
-		void validateRanges();
-		std::vector<long> parseRange(const std::string &value) const;
-		
 		// Empecher l'assignation et l'init sans parametres
 		ValidateConfig();
 		ValidateConfig &operator=(const ValidateConfig &other);

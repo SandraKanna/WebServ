@@ -6,7 +6,7 @@
 #    By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2024/12/03 10:09:31 by pdeson            #+#    #+#              #
-#    Updated: 2025/02/14 08:48:16 by pdeson           ###   ########.fr        #
+#    Updated: 2025/02/17 09:20:17 by pdeson           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -56,7 +56,7 @@ NUM_FILES		=	$(words $(SRCES))
 BAR_LENGTH		=	$(shell echo "$$(($(NUM_FILES)*1))")
 
 # Cibles principales
-all: create_ssl $(NAME)
+all: create_ssl create_hostname $(NAME)
 
 # Règle pour créer les fichiers SSL s'ils n'existent pas déjà
 create_ssl:
@@ -65,6 +65,14 @@ create_ssl:
 	else \
 		openssl req -x509 -nodes -keyout $(SSL_KEY) -out $(SSL_CERTIFICATE) -subj "/C=FR/ST=France/L=Mulhouse/O=42/OU=Mulhouse/CN=DreamTeam" > /dev/null 2>&1; \
 		echo "$(PRINT_PREFIX)$(GREEN) SSL certificate created successfully!$(WHITE)"; \
+	fi
+
+create_hostname:
+	@if [ -f /etc/hosts ] && grep -q "dreamteam.42.fr"  /etc/hosts; then \
+		echo "$(PRINT_PREFIX)$(YELLOW) Hostname already exists.$(WHITE)"; \
+	else \
+		echo "127.0.0.1 dreamteam.42.fr" | tee -a /etc/hosts > /dev/null; \
+		echo "$(PRINT_PREFIX)$(GREEN) Hostname created successfully!$(WHITE)"; \
 	fi
 
 $(OBJ_DIR)%.o: $(SRC_DIR)%.cpp
