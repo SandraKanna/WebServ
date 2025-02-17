@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/14 15:20:51 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 15:55:04 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,11 +30,16 @@ public:
 
 private:
 	struct ClientData {
+		time_t creationTime;
+		time_t lastActivity;
 		std::string read_buffer;
 		std::queue<std::string> write_queue;
 		bool has_pending_writes;
 
-		ClientData() : has_pending_writes(false) {}
+		ClientData() : has_pending_writes(false) {
+			time(&creationTime);
+			time(&lastActivity);
+		}
 	};
 
 	std::vector<int> _server_fds;
@@ -56,6 +61,7 @@ private:
 	void addToEpoll(int fd, int events);
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
+	void checkTimeouts();
 
 	// Gérer les connexions SSL
 	SSL_CTX *createSSLContext();

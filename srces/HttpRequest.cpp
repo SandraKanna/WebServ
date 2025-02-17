@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 11:42:34 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 15:05:03 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -107,52 +107,52 @@ ClientRequest::ClientRequest(const ClientRequest &request, const ValidateConfig 
     }
 
     // // Valider le chemin
-    bool pathValid = false;
-    for (size_t i = 0; i < validPaths.size(); ++i) {
-        if (request._path.find(validPaths[i]) == 0) {
-            pathValid = true;
-            break;
-        }
-    }
-    if (pathValid) {
-        // Verifier si le path est un repertoire
-        struct stat buffer;
-        if (stat(request._path.c_str(), &buffer) == 0) {
-            if (S_ISDIR(buffer.st_mode)) {
-                // c'est un repertoire
-                if (std::find(validPaths.begin(), validPaths.end(), request._path) != validPaths.end()) {
-                    _path = "/index.html"; // Rediriger vers Index
-                } else {
-                    _path = "/errorPages"; // Page d'erreur pour chemin non trouvé
-                    isValid = false;
-                    errorMessage = "Unauthorized directory: " + request._path;
-                    errorPagePath = "errorPages/error401.html"; // Page d'erreur pour chemin non trouvé
-                    std::cerr << RED << errorMessage << DEFAULT << std::endl;
-                }
-            } else if (S_ISREG(buffer.st_mode)) {
-                // c'est un fichier
+    // bool pathValid = false;
+    // for (size_t i = 0; i < validPaths.size(); ++i) {
+    //     if (request._path.find(validPaths[i]) == 0) {
+    //         pathValid = true;
+    //         break;
+    //     }
+    // }
+    // if (pathValid) {
+    //     // Verifier si le path est un repertoire
+    //     struct stat buffer;
+    //     if (stat(request._path.c_str(), &buffer) == 0) {
+    //         if (S_ISDIR(buffer.st_mode)) {
+    //             // c'est un repertoire
+    //             if (std::find(validPaths.begin(), validPaths.end(), request._path) != validPaths.end()) {
+    //                 _path = "/index.html"; // Rediriger vers Index
+    //             } else {
+    //                 _path = "/errorPages"; // Page d'erreur pour chemin non trouvé
+    //                 isValid = false;
+    //                 errorMessage = "Unauthorized directory: " + request._path;
+    //                 errorPagePath = "errorPages/error401.html"; // Page d'erreur pour chemin non trouvé
+    //                 std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    //             }
+    //         } else if (S_ISREG(buffer.st_mode)) {
+    //             // c'est un fichier
                 _path = request._path;
-            } else {
-                _path = "/errorPages";
-                isValid = false;
-                errorMessage = "Invalid path: " + request._path;
-                errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
-                std::cerr << RED << errorMessage << DEFAULT << std::endl;
-            }
-        } else {
-            _path = "/errorPages";
-            isValid = false;
-            errorMessage = "File not found: " + request._path;
-            errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
-            std::cerr << RED << errorMessage << DEFAULT << std::endl;
-        }
-    } else {
-        _path = "/errorPages";
-        isValid = false;
-        errorMessage = "Invalid path: " + request._path;
-        errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
-        std::cerr << RED << errorMessage << DEFAULT << std::endl;
-    }
+    //         } else {
+    //             _path = "/errorPages";
+    //             isValid = false;
+    //             errorMessage = "Invalid path: " + request._path;
+    //             errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+    //             std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    //         }
+    //     } else {
+    //         _path = "/errorPages";
+    //         isValid = false;
+    //         errorMessage = "File not found: " + request._path;
+    //         errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+    //         std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    //     }
+    // } else {
+    //     _path = "/errorPages";
+    //     isValid = false;
+    //     errorMessage = "Invalid path: " + request._path;
+    //     errorPagePath = "errorPages/error404.html"; // Page d'erreur pour chemin non trouvé
+    //     std::cerr << RED << errorMessage << DEFAULT << std::endl;
+    // }
 
     // Valider la version HTTP
     bool versionValid = false;

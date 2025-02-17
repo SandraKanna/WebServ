@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/17 11:11:56 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 16:09:31 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,12 +85,18 @@ void HttpServer::initializeSockets() {
 	if (_Config.getString("ENABLE_SSL") == "true") {
 		for (size_t i = 0; i < _Config.getSSLPorts().size(); ++i) {
 			u_int16_t SSLport = _Config.getSSLPorts()[i];
+			
 			initializeSockets(SSLport, true, SSLportsOK);
 		}
 	}
-	// Ajouter le port au tableau des ports OK
-	_Config.setPorts(portsOK);
-	_Config.setSSLPorts(SSLportsOK);
+	// Verification si au moins un port est disponible
+	if (portsOK.empty() && SSLportsOK.empty())
+		throw ServerException("No port available to start the server");
+	else {
+		// Ajouter le port au tableau des ports OK
+		_Config.setPorts(portsOK);
+		_Config.setSSLPorts(SSLportsOK);	
+	}
 }
 
 void HttpServer::initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int16_t> &portsOK) {
@@ -132,7 +138,7 @@ void HttpServer::initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int
 		SSL_CTX *ssl_ctx = createSSLContext();
 		if (ssl_ctx == NULL)
 			throw ServerException("Failed to create SSL context");
-		_ssl_contexts[server_fd] = ssl_ctx;
+		_ssl_contexts[server_fd] = ssl_ctx;;
 	}
 }
 
@@ -206,34 +212,37 @@ void HttpServer::start() {
 
 void HttpServer::handleEvents() {
 	struct epoll_event events[_Config.getInt("MAX_EVENTS")];
-	int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), -1);
-	if (nfds < 0) {
-		if (errno == EINTR)
-			return;
-		throw ServerException("Error during Epoll_wait");
-	}
-
-	for (int i = 0; i < nfds; ++i) {
-		bool is_server_socket = false;
-		for (size_t j = 0; j < _server_fds.size(); ++j) {
-			if (events[i].data.fd == _server_fds[j]) {
-				acceptClient(events[i].data.fd);
-				is_server_socket = true;
-				break;
-			}
+	while (true) {
+		int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), _Config.getInt("EPOLL_TIMEOUT"));
+		if (nfds < 0) {	
+			if (errno == EINTR)
+				return;
+			throw ServerException("Error during Epoll_wait");
 		}
-		
-		if (is_server_socket)
-			continue;
+	
+		for (int i = 0; i < nfds; ++i) {
+			bool is_server_socket = false;
+			for (size_t j = 0; j < _server_fds.size(); ++j) {
+				if (events[i].data.fd == _server_fds[j]) {
+					acceptClient(events[i].data.fd);
+					is_server_socket = true;
+					break;
+				}
+			}
 			
-		if (events[i].events & EPOLLIN)
-			handleClientRead(events[i].data.fd);
-
-		if (events[i].events & EPOLLOUT)
-			handleClientWrite(events[i].data.fd);
-
-		if (events[i].events & (EPOLLERR | EPOLLHUP))
-			removeClient(events[i].data.fd);
+			if (is_server_socket)
+				continue;
+				
+			if (events[i].events & EPOLLIN)
+				handleClientRead(events[i].data.fd);
+	
+			if (events[i].events & EPOLLOUT)
+				handleClientWrite(events[i].data.fd);
+	
+			if (events[i].events & (EPOLLERR | EPOLLHUP))
+				removeClient(events[i].data.fd);
+		}
+		checkTimeouts(); // Verifie et ferme les connexeions expirees
 	}
 }
 
@@ -258,7 +267,6 @@ void HttpServer::acceptClient(int server_fd) {
 		int peek_ret = recv(client_fd, peek_buffer, sizeof(peek_buffer) - 1, MSG_PEEK);
 		if (peek_ret > 0)
 			peek_buffer[peek_ret] = '\0';
-		std::cerr << CYAN << "Debug: Peek buffer:\n" << peek_buffer << DEFAULT << std::endl;
 		int ret = SSL_accept(ssl);
 		if (ret <= 0) {
 			int error = SSL_get_error(ssl, ret);
@@ -337,6 +345,7 @@ void HttpServer::handleClientRead(int fd) {
 			}
 			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
+		_client_data[fd].lastActivity = time(NULL);
 	}
 
 
@@ -362,7 +371,6 @@ void HttpServer::handleClientRead(int fd) {
 		// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
 		std::clog << "================================================================\n" << DEFAULT << std::endl;
 		ClientRequest ClientValidated(Client, _Config);
-		std::cerr << BLUE << "Debug: Client request validated" << DEFAULT << std::endl;
 		MapString currentRequestParams;
 		currentRequestParams["Method"].push_back(ClientValidated.getMethod());
 		currentRequestParams["Path"].push_back(ClientValidated.getPath());
@@ -531,4 +539,17 @@ std::string HttpServer::extractHost(const char *request) {
 	if (end == std::string::npos)
 		return "";
 	return peek_buffer.substr(start, end - start);
+}
+
+void HttpServer::checkTimeouts() {
+	time_t now = time(NULL);
+	std::map<int, ClientData>::iterator it = _client_data.begin();
+	while (it != _client_data.end()) {
+		if (now - it->second.lastActivity > _Config.getInt("REQUEST_TIME_OUT")) {
+			removeClient(it->first);
+			it = _client_data.begin();
+		} else {
+			++it;
+		}
+	}
 }
