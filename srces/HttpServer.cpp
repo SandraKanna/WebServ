@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/17 16:25:48 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 16:59:28 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -318,30 +318,27 @@ void HttpServer::handleClientRead(int fd) {
 		SSL *ssl = _ssl_connections[fd];
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
-			bytes = SSL_read(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes <= 0) {
-				int ssl_err = SSL_get_error(ssl, bytes);
-				if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-					break;
-				} else {
-					ERR_print_errors_fp(stderr);
-					close_connection = true;
-					break;
-				}
+			bytes = safeSSLRead(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
+			if (bytes < 0) {
+				std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
+				close_connection = true;
+				break;
+			} else if (bytes == 0) {
+				close_connection = true;
+				break;
 			}
+			
 			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
 	} else {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
-			bytes = recv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1, 0);
+			bytes = safeRecv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
 			if (bytes < 0) {
-				if (errno != EWOULDBLOCK && errno != EAGAIN) {
-					close_connection = true;
-				}
+				std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
+				close_connection = true;
 				break;
-			}
-			else if (bytes == 0) {
+			} else if (bytes == 0) {
 				close_connection = true;
 				break;
 			}
@@ -423,18 +420,12 @@ void HttpServer::handleClientWrite(int fd) {
 				std::string &data = client.write_queue.front();
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
-					ssize_t bytes = SSL_write(ssl, data.c_str(), to_send);
+					ssize_t bytes = safeSSLWrite(ssl, data.c_str(), to_send);
 					if (bytes < 0) {
-						int ssl_err = SSL_get_error(ssl, bytes);
-						if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-							break;
-						} else {
-							ERR_print_errors_fp(stderr);
-							removeClient(fd);
-							return;
-						}
-					}
-					if (bytes == 0) { // La connexion a ete fermee par le client
+						std::cerr << RED << "Fatal lan Error" << DEFAULT << std::endl;
+						removeClient(fd);
+						return;
+					} else if (bytes == 0) { // La connexion a ete fermee par le client
 						removeClient(fd);
 						return;
 					}
@@ -451,14 +442,12 @@ void HttpServer::handleClientWrite(int fd) {
 				std::string &data = client.write_queue.front();
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
-					ssize_t bytes = send(fd, data.c_str(), to_send, 0);
+					ssize_t bytes = safeSend(fd, data.c_str(), to_send);
 					if (bytes < 0) {
-						if (errno == EWOULDBLOCK || errno == EAGAIN)
-							return; //Rien de grave, on reviendra plus tard
+						std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
 						removeClient(fd);
 						return;
-					}
-					if (bytes == 0) { // La connexion a ete fermee par le client
+					} else if (bytes == 0) { // La connexion a ete fermee par le client
 						removeClient(fd);
 						return;
 					}
@@ -554,4 +543,58 @@ void HttpServer::checkTimeouts() {
 			++it;
 		}
 	}
+}
+
+ssize_t	HttpServer::safeRecv(int sockfd, void *buffer, size_t len) {
+	ssize_t bytes = recv(sockfd, buffer, len, 0);
+	if (bytes > 0)
+		return bytes; // Lecture reussie
+	if (bytes == 0)
+		return 0; // Connexion fermee
+	if (errno == EINTR)
+		return safeRecv(sockfd, buffer, len); // Interruption, on recommence
+	if (errno == EWOULDBLOCK || errno == EAGAIN)
+		return -2; // Le Socket est vide
+	return -1; // Erreur
+}
+
+ssize_t HttpServer::safeSend(int sockfd, const void *buffer, size_t len) {
+	ssize_t bytes = send(sockfd, buffer, len, 0);
+	if (bytes > 0)
+		return bytes; // Ecriture reussie
+	if (bytes == 0)
+		return 0; // Connexion fermee
+	if (errno == EINTR)
+		return safeSend(sockfd, buffer, len); // Interruption, on recommence
+	if (errno == EWOULDBLOCK || errno == EAGAIN)
+		return -2; // Le Socket est plein
+	return -1; // Erreur
+}
+
+ssize_t HttpServer::safeSSLRead(SSL *ssl, void *buffer, size_t len) {
+	ssize_t bytes = SSL_read(ssl, buffer, len);
+	if (bytes > 0)
+		return bytes; // Lecture reussie
+	int ssl_err = SSL_get_error(ssl, bytes);
+	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+		return -2; // Reessayer plus tard
+	if (ssl_err == SSL_ERROR_ZERO_RETURN)
+		return 0; // Connexion fermee
+	if (ssl_err == SSL_ERROR_SYSCALL)
+		return (errno == EINTR) ? safeSSLRead(ssl, buffer, len) : -1; // Erreur
+	return -1; // Erreur
+}
+
+ssize_t HttpServer::safeSSLWrite(SSL *ssl, const void *buffer, size_t len) {
+	ssize_t bytes = SSL_write(ssl, buffer, len);
+	if (bytes > 0)
+		return bytes; // Ecriture reussie
+	int ssl_err = SSL_get_error(ssl, bytes);
+	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+		return -2; // Reessayer plus tard
+	if (ssl_err == SSL_ERROR_ZERO_RETURN)
+		return 0; // Connexion fermee
+	if (ssl_err == SSL_ERROR_SYSCALL)
+		return (errno == EINTR) ? safeSSLWrite(ssl, buffer, len) : -1; // Erreur
+	return -1; // Erreur
 }

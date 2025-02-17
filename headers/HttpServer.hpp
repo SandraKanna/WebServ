@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 15:55:04 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/17 16:36:36 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,6 +62,10 @@ private:
 	void modifyEpollEvents(int fd, int events);
 	void queueResponse(int fd, const std::string &response);
 	void checkTimeouts();
+	ssize_t safeRecv(int sockfd, void *buffer, size_t len);
+	ssize_t safeSend(int sockfd, const void *buffer, size_t len);
+	ssize_t safeSSLRead(SSL *ssl, void *buffer, size_t len);
+	ssize_t safeSSLWrite(SSL *ssl, const void *buffer, size_t len);
 
 	// Gérer les connexions SSL
 	SSL_CTX *createSSLContext();
