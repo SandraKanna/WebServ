@@ -146,6 +146,7 @@ void HttpServer::addToEpoll(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
+
 	if (_Config.getString("EPOLL_MODE") == "ET")
 		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0)
@@ -156,6 +157,9 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
+
+	if (_Config.getString("EPOLL_MODE") == "ET")
+		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0) {
 		std::cerr << RED << "Warning: Failed to modify the Epoll events on fd  " << \
 			fd << ":" << strerror(errno) << DEFAULT <<std::endl;
@@ -319,8 +323,12 @@ void HttpServer::handleClientRead(int fd) {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
 			bytes = safeSSLRead(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes < 0) {
-				std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
+			if (bytes == -2) {
+				std::cerr << "No data, waiting..." << std::endl;
+				break; // Pas de données, on attend...
+			}
+			else if (bytes < 0) {
+				std::cerr << RED << " Error safeSSLRead:" << strerror(errno) << DEFAULT << std::endl;
 				close_connection = true;
 				break;
 			} else if (bytes == 0) {
@@ -334,8 +342,12 @@ void HttpServer::handleClientRead(int fd) {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
 			bytes = safeRecv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes < 0) {
-				std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
+			if (bytes == -2) {
+				std::cerr << "No data, waiting..." << std::endl;
+				break; // Pas de données, on attend...
+			}
+			else if (bytes < 0) {
+				std::cerr << RED << " Error safeRecv:" << strerror(errno) << DEFAULT << std::endl;
 				close_connection = true;
 				break;
 			} else if (bytes == 0) {
@@ -421,8 +433,12 @@ void HttpServer::handleClientWrite(int fd) {
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
 					ssize_t bytes = safeSSLWrite(ssl, data.c_str(), to_send);
-					if (bytes < 0) {
-						std::cerr << RED << "Fatal lan Error" << DEFAULT << std::endl;
+					if (bytes == -2) {
+						std::cerr << "No data, waiting..." << std::endl;
+						break; // Pas de données, on attend...
+					}
+					else if (bytes < 0) {
+						std::cerr << RED << " Error safeSSLWrite:" << strerror(errno) << DEFAULT << std::endl;
 						removeClient(fd);
 						return;
 					} else if (bytes == 0) { // La connexion a ete fermee par le client
@@ -443,8 +459,12 @@ void HttpServer::handleClientWrite(int fd) {
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
 					ssize_t bytes = safeSend(fd, data.c_str(), to_send);
-					if (bytes < 0) {
-						std::cerr << RED << "Fatal Error" << DEFAULT << std::endl;
+					if (bytes == -2) {
+						std::cerr << "No data, waiting..." << std::endl;
+						break; // Pas de données, on attend...
+					}
+					else if (bytes < 0) {
+						std::cerr << RED << " Error safeSend:" << strerror(errno) << DEFAULT << std::endl;
 						removeClient(fd);
 						return;
 					} else if (bytes == 0) { // La connexion a ete fermee par le client
@@ -534,14 +554,17 @@ std::string HttpServer::extractHost(const char *request) {
 
 void HttpServer::checkTimeouts() {
 	time_t now = time(NULL);
+
 	std::map<int, ClientData>::iterator it = _client_data.begin();
 	while (it != _client_data.end()) {
-		if (now - it->second.lastActivity > _Config.getInt("REQUEST_TIME_OUT")) {
-			removeClient(it->first);
+		int client_fd = it->first;
+		ClientData &data = it->second;
+
+		if ((now - data.creationTime > _Config.getInt("KEEP_ALIVE_TIMEOUT")) || (now - data.lastActivity > _Config.getInt("REQUEST_TIME_OUT"))) {
+			removeClient(client_fd);
 			it = _client_data.begin();
-		} else {
+		} else
 			++it;
-		}
 	}
 }
 
