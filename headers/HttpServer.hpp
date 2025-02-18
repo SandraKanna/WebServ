@@ -16,6 +16,7 @@
 #include "HttpRequest.hpp"
 #include "ValidateConfig.hpp"
 #include "HttpResponse.hpp"
+#include "ServerCache.hpp"
 
 class HttpServer
 {
@@ -35,7 +36,7 @@ private:
 		std::string read_buffer;
 		std::queue<std::string> write_queue;
 		bool has_pending_writes;
-
+		
 		ClientData() : has_pending_writes(false) {
 			time(&creationTime);
 			time(&lastActivity);
@@ -46,6 +47,7 @@ private:
 	ValidateConfig _Config;
 	int _epoll_fd;
 	bool _running;
+	ServerCache _fileCache; // Cache des fichiers statiques
 	std::map<int, SSL_CTX*> _ssl_contexts; // map des contextes SSL
 	std::map<int, SSL*> _ssl_connections; // map des connexions SSL
 

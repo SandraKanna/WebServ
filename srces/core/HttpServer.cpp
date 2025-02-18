@@ -10,8 +10,6 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-
-
 #include "HttpServer.hpp"
 
 class ServerException : public std::exception {
@@ -26,8 +24,9 @@ private:
 HttpServer::HttpServer(const ValidateConfig &Config) 
 	: _Config(Config)
 	, _epoll_fd(-1)
-	, _running(false) {
-
+	, _running(false)
+	, _fileCache(ServerCache(10, _Config.getInt("MAX_AGE"))) {
+	
 	initializeSockets();
 }
 
@@ -323,12 +322,9 @@ void HttpServer::handleClientRead(int fd) {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
 			bytes = safeSSLRead(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes == -2) {
-				std::cerr << "No data, waiting..." << std::endl;
+			if (bytes == -2)
 				break; // Pas de données, on attend...
-			}
 			else if (bytes < 0) {
-				std::cerr << RED << " Error safeSSLRead:" << strerror(errno) << DEFAULT << std::endl;
 				close_connection = true;
 				break;
 			} else if (bytes == 0) {
@@ -342,12 +338,9 @@ void HttpServer::handleClientRead(int fd) {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
 			bytes = safeRecv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes == -2) {
-				std::cerr << "No data, waiting..." << std::endl;
+			if (bytes == -2)
 				break; // Pas de données, on attend...
-			}
 			else if (bytes < 0) {
-				std::cerr << RED << " Error safeRecv:" << strerror(errno) << DEFAULT << std::endl;
 				close_connection = true;
 				break;
 			} else if (bytes == 0) {
@@ -433,12 +426,9 @@ void HttpServer::handleClientWrite(int fd) {
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
 					ssize_t bytes = safeSSLWrite(ssl, data.c_str(), to_send);
-					if (bytes == -2) {
-						std::cerr << "No data, waiting..." << std::endl;
+					if (bytes == -2)
 						break; // Pas de données, on attend...
-					}
 					else if (bytes < 0) {
-						std::cerr << RED << " Error safeSSLWrite:" << strerror(errno) << DEFAULT << std::endl;
 						removeClient(fd);
 						return;
 					} else if (bytes == 0) { // La connexion a ete fermee par le client
@@ -459,12 +449,9 @@ void HttpServer::handleClientWrite(int fd) {
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
 					ssize_t bytes = safeSend(fd, data.c_str(), to_send);
-					if (bytes == -2) {
-						std::cerr << "No data, waiting..." << std::endl;
+					if (bytes == -2)
 						break; // Pas de données, on attend...
-					}
 					else if (bytes < 0) {
-						std::cerr << RED << " Error safeSend:" << strerror(errno) << DEFAULT << std::endl;
 						removeClient(fd);
 						return;
 					} else if (bytes == 0) { // La connexion a ete fermee par le client

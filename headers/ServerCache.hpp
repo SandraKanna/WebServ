@@ -1,0 +1,40 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   HttpServer.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
+/*   Updated: 2025/02/17 16:36:36 by pdeson           ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#pragma once
+
+#include "Style.hpp"
+
+struct CacheEntry {
+    std::vector<char> content; // Contenu du fichier
+    time_t timestamp; // Date de dernière modification
+};
+
+class ServerCache
+{
+public:
+    ServerCache(size_t maxSize, time_t expirationTime);
+    
+    // Getters
+    bool getCache(const std::string &path, std::vector<char> &data);
+    
+    // Setters
+    void storeCache(const std::string &path, const std::vector<char> &data);
+    ~ServerCache();
+
+private:
+    std::map<std::string, CacheEntry> _cache;
+    size_t _maxSize; // Taille maximale du cache en nombre de fichiers
+    time_t _expirationTime; // Durée de vie maximale d'un fichier dans le cache
+
+    ServerCache();
+};
