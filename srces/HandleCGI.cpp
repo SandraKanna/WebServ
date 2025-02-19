@@ -105,10 +105,10 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
      std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
      std::string command;
      
-     if (fileExtension != "py" && fileExtension != "sh") {
+    if (fileExtension != "py" && fileExtension != "sh") {
         std::cerr << RED "script type not supported" << DEFAULT << std::endl;
         exit(1);
-     }
+    }
 
      // use execl to execute any kind of script
     execl(scriptPath.c_str(), scriptPath.c_str(), (char *)NULL);

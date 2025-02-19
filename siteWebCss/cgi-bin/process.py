@@ -22,8 +22,10 @@ def main():
     print("<head><title>Webserv CGI response</title></head>")
     print("<body>")
     print("<h1>Hello, {}!</h1>".format(firstname))
+    print('<a href="/index.html">Home</a>')
     print("</body>")
     print("</html>")
+    
 
     sys.stdout.flush()
 
