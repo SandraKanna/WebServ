@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   HttpServer.hpp                                     :+:      :+:    :+:   */
+/*   ServerCache.hpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 16:36:36 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/19 15:36:52 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,7 @@ public:
     
     // Getters
     bool getCache(const std::string &path, std::vector<char> &data);
+    std::string readFile(const std::string &filePath);
     
     // Setters
     void storeCache(const std::string &path, const std::vector<char> &data);

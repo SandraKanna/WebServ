@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/19 14:07:58 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:37:00 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -366,7 +366,7 @@ void HttpServer::handleClientRead(int fd) {
 			std::cout << std::endl;
 		}
 		std::cout << DEFAULT << std::endl;
-		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"));
+		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache);
 		
 		std::cerr << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
@@ -597,4 +597,8 @@ ssize_t HttpServer::safeSSLWrite(SSL *ssl, const void *buffer, size_t len) {
 		default:
 			return -1; // Erreur
 	}
+}
+
+ServerCache &HttpServer::getFileCache() {
+	return _fileCache;
 }

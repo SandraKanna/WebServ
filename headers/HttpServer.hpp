@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 16:36:36 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:36:00 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@ class HttpServer
 public:
 	explicit HttpServer(const ValidateConfig &Config);
 	~HttpServer();
+	ServerCache &getFileCache();
 	
 	// demarrage du serveur
 	void start();

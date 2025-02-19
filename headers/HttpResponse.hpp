@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.hpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/19 12:22:44 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:35:19 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,13 +14,15 @@
 
 #include "Style.hpp"
 #include "ValidateConfig.hpp"
+#include "ServerCache.hpp"
+
 
 class HttpResponse {
 public:
-	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir);
+	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache);
 	~HttpResponse();
 	std::string getResponse() const;
-
+	
 private:
 	ValidateConfig _Config;	
 	MapString _requestParams;
@@ -37,14 +39,17 @@ private:
 	void handlePOST();
 	// void handlePUT();
 	void handleDELETE();
-   
+	
+	// Cache creation
+	ServerCache &_cache;
+	
 	// helpers
 	void handleCGI(const std::string &method);
 	std::string tagContentType(const std::string &fullPath);
 	std::string getErrorPage(int statusCode) const;
 	std::string getStatusMessage(int statusCode) const;
 	bool fileExists(const std::string &filePath) const;
-	std::string readFile(const std::string &filePath) const;
+	// std::string readFile(const std::string &filePath) const;
 	bool isCGI(const std::string &path);
 
 	// CGI helpers
