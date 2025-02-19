@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/17 16:59:28 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/19 12:18:45 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -556,55 +556,69 @@ void HttpServer::checkTimeouts() {
 }
 
 ssize_t	HttpServer::safeRecv(int sockfd, void *buffer, size_t len) {
-	ssize_t bytes = recv(sockfd, buffer, len, 0);
-	if (bytes > 0)
-		return bytes; // Lecture reussie
-	if (bytes == 0)
-		return 0; // Connexion fermee
-	if (errno == EINTR)
-		return safeRecv(sockfd, buffer, len); // Interruption, on recommence
-	if (errno == EWOULDBLOCK || errno == EAGAIN)
-		return -2; // Le Socket est vide
-	return -1; // Erreur
+	for (;;) {
+		ssize_t bytes = recv(sockfd, buffer, len, MSG_DONTWAIT);
+	
+		if (bytes > 0) return bytes; // Lecture reussie
+		switch (bytes) {
+			case 0:
+				return 0; // Connexion fermee
+			case -1:
+				return -2; // Le Socket est vide
+			default:
+				return -1; // Erreur
+		}
+	}
 }
 
 ssize_t HttpServer::safeSend(int sockfd, const void *buffer, size_t len) {
-	ssize_t bytes = send(sockfd, buffer, len, 0);
-	if (bytes > 0)
-		return bytes; // Ecriture reussie
-	if (bytes == 0)
-		return 0; // Connexion fermee
-	if (errno == EINTR)
-		return safeSend(sockfd, buffer, len); // Interruption, on recommence
-	if (errno == EWOULDBLOCK || errno == EAGAIN)
-		return -2; // Le Socket est plein
-	return -1; // Erreur
+	for (;;) {
+		ssize_t bytes = send(sockfd, buffer, len, MSG_DONTWAIT);
+	
+		if (bytes > 0) return bytes; // Ecriture reussie
+		switch (bytes) {
+			case 0:
+				return 0; // Connexion fermee
+			case -1:
+				return -2; // Le Socket est plein
+			default:
+				return -1; // Erreur
+		}
+	}
 }
 
 ssize_t HttpServer::safeSSLRead(SSL *ssl, void *buffer, size_t len) {
 	ssize_t bytes = SSL_read(ssl, buffer, len);
-	if (bytes > 0)
-		return bytes; // Lecture reussie
+	
+	if (bytes > 0) return bytes; // Lecture reussie
+	
 	int ssl_err = SSL_get_error(ssl, bytes);
-	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
-		return -2; // Reessayer plus tard
-	if (ssl_err == SSL_ERROR_ZERO_RETURN)
-		return 0; // Connexion fermee
-	if (ssl_err == SSL_ERROR_SYSCALL)
-		return (errno == EINTR) ? safeSSLRead(ssl, buffer, len) : -1; // Erreur
-	return -1; // Erreur
+	
+	switch (ssl_err) {
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_WANT_WRITE:
+			return -2; // Reessayer plus tard
+		case SSL_ERROR_ZERO_RETURN:
+			return 0; // Connexion fermee
+		default:
+			return -1; // Erreur
+	}
 }
 
 ssize_t HttpServer::safeSSLWrite(SSL *ssl, const void *buffer, size_t len) {
 	ssize_t bytes = SSL_write(ssl, buffer, len);
-	if (bytes > 0)
-		return bytes; // Ecriture reussie
+
+	if (bytes > 0) return bytes; // Ecriture reussie
+	
 	int ssl_err = SSL_get_error(ssl, bytes);
-	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
-		return -2; // Reessayer plus tard
-	if (ssl_err == SSL_ERROR_ZERO_RETURN)
-		return 0; // Connexion fermee
-	if (ssl_err == SSL_ERROR_SYSCALL)
-		return (errno == EINTR) ? safeSSLWrite(ssl, buffer, len) : -1; // Erreur
-	return -1; // Erreur
+	
+	switch (ssl_err) {
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_WANT_WRITE:
+			return -2; // Reessayer plus tard
+		case SSL_ERROR_ZERO_RETURN:
+			return 0; // Connexion fermee
+		default:
+			return -1; // Erreur
+	}
 }
