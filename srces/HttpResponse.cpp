@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/19 12:44:43 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 13:59:56 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -199,7 +199,6 @@ void HttpResponse::handleGET() {
 	_response = createResponse(content, "text/html", "");
 }
 
-
 void HttpResponse::handlePOST() {
 	std::string path = _requestParams.at("Path")[0];
 	if (isCGI(path)) {
@@ -209,18 +208,9 @@ void HttpResponse::handlePOST() {
 	std::string content;
 	content = getErrorPage(500);
 	std::cerr << "Debug in POST: content: " << content << std::endl;
-	// content += "<a href=\"/index.html\">Back</a>";
-	// content += "</body></html>";
 	_statusCode = 500;
 	_response = createResponse(content, "text/html", "");
 }
-
-// void HttpResponse::handlePUT() {
-// 	// dans les headers: Cookies et Authorization pour savoir si le client a le droit de mettre a jour des resources
-// 	_statusCode = 418;
-// 	std::string content = getErrorPage(418);
-// 	_response = createResponse(content, "text/html", "");
-// }
 
 void HttpResponse::handleDELETE() {
 	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
@@ -280,7 +270,6 @@ std::string HttpResponse::tagContentType(const std::string &fullPath) {
 	std::string extension = fullPath.substr(fullPath.find_last_of('.') + 1);
 	std::string contentType;
 	
-	// std::cerr << "Debug TagContent path: " << fullPath << std::endl;
 	if (extension == "html" || extension == "htm") {
 		contentType = "text/html";
 	} else if (extension == "css") {
@@ -302,7 +291,6 @@ std::string HttpResponse::tagContentType(const std::string &fullPath) {
 	} else {
 		contentType = "application/octet-stream";  // Default for binary files
 	}
-	// std::cerr << "Debug TagContent type: " << contentType << std::endl;
 	return (contentType);
 }
 

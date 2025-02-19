@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/19 12:44:55 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 14:00:24 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,6 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 	std::istringstream stream(rawRequest);
 	std::string line;
 
-	// std::cerr << "Debug in ClientRequest constructor: \n" << rawRequest << std::endl;
 	if (std::getline(stream, line)) {
 		std::string method, path, version;
 		std::istringstream lineStream(line);
@@ -65,6 +64,11 @@ ClientRequest::~ClientRequest() {
 	return;
 }
 
+// ---------------------- GETTERS ----------------------------- //
+MapString ClientRequest::getRequest() const {
+	return (_requestParams);
+}
+
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
@@ -100,20 +104,27 @@ void ClientRequest::validatePath() {
 		_requestParams["Path"].push_back(_Config.getString("ERROR_PAGES_404"));
 		return;
 	}
-
+	
 	std::string path = it->second[0];
-	std::cerr << "Debug: Original path from request: " << path << std::endl;
-	//redirection vers Home en attendant la page HTML
+	struct stat buffer;
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
 	std::string fullPath = docRoot + path; 
-	if (path == "/" || path == "/media/" || path == "/media") {
-		_requestParams["Path"].clear();
-		_requestParams["Path"].push_back(docRoot + "/index.html");
-	} else if (fileExists(fullPath)) {
-		_requestParams["Path"].clear();
-		_requestParams["Path"].push_back(fullPath);
-	} 
-
+	if (stat(fullPath.c_str(), &buffer) == 0) {
+		if (S_ISDIR(buffer.st_mode)) {
+			// c'est un repertoire
+			if (path == "/" || path == "/media/" || path == "/media") {
+				_requestParams["Path"].clear();
+				_requestParams["Path"].push_back(docRoot + "/index.html");
+			}	
+		} else if (S_ISREG(buffer.st_mode)) {
+			// c'est un fichier
+			if (fileExists(fullPath)) {
+				std::cerr << "Debug: Original path from request: " << path << std::endl;
+				_requestParams["Path"].clear();
+				_requestParams["Path"].push_back(fullPath);
+			}
+		}
+	}
 }
 
 void ClientRequest::validateAgent() {
@@ -127,12 +138,6 @@ void ClientRequest::validateAgent() {
 		throw std::runtime_error("User-Agent header missing");
 	}
 }
-
-// ---------------------- GETTERS ----------------------------- //
-MapString ClientRequest::getRequest() const {
-	return (_requestParams);
-}
-
 
 // ---------------------- AUX ----------------------------- //
 
@@ -157,7 +162,6 @@ std::string ClientRequest::loadErrorPage(const std::string &filePath, const std:
 	buffer << file.rdbuf();
 	return buffer.str();
 }
-
 
 bool ClientRequest::fileExists(const std::string &filePath) const {
 	std::ifstream file(filePath.c_str());
