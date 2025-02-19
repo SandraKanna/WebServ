@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/19 11:51:49 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 14:45:47 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,13 +22,13 @@ class ClientRequest {
 		ClientRequest();
 		
 		void parseRequest();
-		void validateVersion() const;
+		void validateVersion();
 		void validatePath();
 		void validateAgent();
 		
 		// auxiliar
 		void trim(std::string &str) const;
-		std::string loadErrorPage(const std::string &filePath, const std::string &errorMessage);
+		void sendTeaPot();
 		bool fileExists(const std::string &filePath) const;
 		
 	public:

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/19 16:19:54 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:41:59 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -206,10 +206,11 @@ void HttpResponse::handlePOST() {
         handleCGI("POST");
         return;
     }
+	// else: check si le client a l'autorisation pour uploader (login page)
 	std::string content;
-	content = getErrorPage(500);
+	content = getErrorPage(418);
 	std::cerr << "Debug in POST: content: " << content << std::endl;
-	_statusCode = 500;
+	_statusCode = 418;
 	_response = createResponse(content, "text/html", "");
 }
 
@@ -320,3 +321,23 @@ bool HttpResponse::isCGI(const std::string &path) {
 	return (false);
 }
 
+// std::string HttpResponse::serveFile(int client_fd, const std::string &filePath) {
+// 	std::vector<char> fileData;
+	
+// 	// Vérifie si le fichier est en cache
+// 	if (!_fileCache.getCache(filePath, fileData)) {
+// 		// Lire le fichier depuis le disque
+// 		std::ifstream file(filePath.c_str(), std::ios::binary);
+// 		if (file) {
+// 			fileData.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+// 			_fileCache.storeCache(filePath, fileData); // Stocke le fichier en cache
+// 		}
+// 	}
+	
+// 	if (!fileData.empty()) {
+// 		return [contenu du fichier];
+// 	} else {
+// 		return [Fichier introuvable];
+// 	}
+	
+// }
