@@ -22,27 +22,9 @@ int main(int argc, char **argv) {
 		// read config file and load raw data
 		LoadConfig loader(argv[1]);
 		std::map<std::string, std::vector<std::string> > rawConfig = loader.load();
+
 		// parse, validate and convert config data to the correct types
 		ValidateConfig config(rawConfig);
-		// std::clog << "\n--------------- Configuration Data validated ----------------\n" << std::endl;
-		// const std::map<std::string, std::vector<std::string> >& conf = config.getConfig();
-		// for (std::map<std::string, std::vector<std::string> >::const_iterator it = conf.begin();
-		// 	 it != conf.end(); ++it) {
-		// 	std::cout << "Key: " << it->first << " -> ";
-		// 	for (size_t i = 0; i < it->second.size(); ++i)
-		// 		std::cout << it->second[i] << " ";
-		// 	std::cout << std::endl;
-		// }
-
-		// std::clog << "\n--------------- Configuration INT data ----------------\n" << std::endl;
-		// const std::map<std::string, std::vector<int> >& confint = config.getConfigInt();
-		// for (std::map<std::string, std::vector<int> >::const_iterator it = confint.begin();
-		// 	it != confint.end(); ++it) {
-		// 	std::cout << "Key: " << it->first << " -> ";
-		// 	for (size_t i = 0; i < it->second.size(); ++i)
-		// 		std::cout << it->second[i] << " ";
-		// 	std::cout << std::endl;
-		// }
 
 		// run the server and start browsing the DreamTeam42 website
 		HttpServer server(config);

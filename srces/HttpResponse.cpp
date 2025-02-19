@@ -3,21 +3,22 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/19 13:59:56 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:19:54 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpResponse.hpp"
 
-HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir)
+HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir, ServerCache &cache)
 	: _Config(Config)
 	, _requestParams(requestParams)
 	, _staticPath(WebsiteDir)
 	, _statusCode(200)
-	, _response("") {
+	, _response("")
+	, _cache(cache) {
 	
 	std::cerr << "Debug in constructor HTTP response:\n";
 	for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
@@ -170,7 +171,7 @@ void HttpResponse::handleGET() {
     }
 	std::string content;
 	if (fullPath.find("/errorPages/") != std::string::npos) {
-		content = readFile(fullPath);
+		content = _cache.readFile(fullPath);
 		if (content.empty()) {
 			_statusCode = 404;
 			content = getErrorPage(404);
@@ -180,7 +181,7 @@ void HttpResponse::handleGET() {
 	}
 
 	if (fileExists(fullPath)) {
-		content = readFile(fullPath);
+		content = _cache.readFile(fullPath);
 		// std::cerr << "Debug2 Full Path: " << fullPath << std::endl;
 		std::string contentType = tagContentType(fullPath);
 		std::string filename = fullPath.substr(fullPath.find_last_of('/') + 1);
@@ -225,37 +226,37 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_401_1"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_401_1"));
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
 			break;
 		case 404:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_404"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_404"));
 			if (content.empty()) {
 				content = "<html><body><h1>404 Not Found</h1></body></html>";
 			}
 			break;
 		case 405:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
 			break;
 		case 418:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418_1"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_1"));
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
 			break;
 		case 500:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_500"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_500"));
 			if (content.empty()) {
 				content = "<html><body><h1>500 Internal Server Error</h1></body></html>";
 			}
 			break;
 		default:
-			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
 			if (content.empty()) {
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
@@ -297,18 +298,6 @@ std::string HttpResponse::tagContentType(const std::string &fullPath) {
 bool HttpResponse::fileExists(const std::string &filePath) const {
 	std::ifstream file(filePath.c_str());
 	return file.good();
-}
-
-std::string HttpResponse::readFile(const std::string &filePath) const {
-    std::ifstream file(filePath.c_str(), std::ios::binary);  // always open in binary mode
-    std::string content;
-    if (file.is_open()) {
-        std::stringstream buffer;
-        buffer << file.rdbuf();
-        content = buffer.str();
-        file.close();
-    }
-    return (content);
 }
 
 std::string HttpResponse::getStatusMessage(int statusCode) const {

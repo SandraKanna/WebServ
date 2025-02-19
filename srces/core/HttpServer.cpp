@@ -3,14 +3,12 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/19 13:58:34 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 16:37:00 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
-
 
 #include "HttpServer.hpp"
 
@@ -26,8 +24,9 @@ private:
 HttpServer::HttpServer(const ValidateConfig &Config) 
 	: _Config(Config)
 	, _epoll_fd(-1)
-	, _running(false) {
-
+	, _running(false)
+	, _fileCache(ServerCache(10, _Config.getInt("MAX_AGE"))) {
+	
 	initializeSockets();
 }
 
@@ -85,12 +84,18 @@ void HttpServer::initializeSockets() {
 	if (_Config.getString("ENABLE_SSL") == "true") {
 		for (size_t i = 0; i < _Config.getSSLPorts().size(); ++i) {
 			u_int16_t SSLport = _Config.getSSLPorts()[i];
+			
 			initializeSockets(SSLport, true, SSLportsOK);
 		}
 	}
-	// Ajouter le port au tableau des ports OK
-	_Config.setPorts(portsOK);
-	_Config.setSSLPorts(SSLportsOK);
+	// Verification si au moins un port est disponible
+	if (portsOK.empty() && SSLportsOK.empty())
+		throw ServerException("No port available to start the server");
+	else {
+		// Ajouter le port au tableau des ports OK
+		_Config.setPorts(portsOK);
+		_Config.setSSLPorts(SSLportsOK);	
+	}
 }
 
 void HttpServer::initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int16_t> &portsOK) {
@@ -132,7 +137,7 @@ void HttpServer::initializeSockets(u_int16_t port, bool isSSL, std::vector<u_int
 		SSL_CTX *ssl_ctx = createSSLContext();
 		if (ssl_ctx == NULL)
 			throw ServerException("Failed to create SSL context");
-		_ssl_contexts[server_fd] = ssl_ctx;
+		_ssl_contexts[server_fd] = ssl_ctx;;
 	}
 }
 
@@ -140,6 +145,9 @@ void HttpServer::addToEpoll(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
+
+	if (_Config.getString("EPOLL_MODE") == "ET")
+		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0)
 		throw ServerException("Failed to add the socket to Epoll");
 }
@@ -148,6 +156,9 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 	struct epoll_event ev;
 	ev.events = events;
 	ev.data.fd = fd;
+
+	if (_Config.getString("EPOLL_MODE") == "ET")
+		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0) {
 		std::cerr << RED << "Warning: Failed to modify the Epoll events on fd  " << \
 			fd << ":" << strerror(errno) << DEFAULT <<std::endl;
@@ -206,34 +217,37 @@ void HttpServer::start() {
 
 void HttpServer::handleEvents() {
 	struct epoll_event events[_Config.getInt("MAX_EVENTS")];
-	int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), -1);
-	if (nfds < 0) {
-		if (errno == EINTR)
-			return;
-		throw ServerException("Error during Epoll_wait");
-	}
-
-	for (int i = 0; i < nfds; ++i) {
-		bool is_server_socket = false;
-		for (size_t j = 0; j < _server_fds.size(); ++j) {
-			if (events[i].data.fd == _server_fds[j]) {
-				acceptClient(events[i].data.fd);
-				is_server_socket = true;
-				break;
-			}
+	while (true) {
+		int nfds = epoll_wait(_epoll_fd, events, _Config.getInt("MAX_EVENTS"), _Config.getInt("EPOLL_TIMEOUT"));
+		if (nfds < 0) {	
+			if (errno == EINTR)
+				return;
+			throw ServerException("Error during Epoll_wait");
 		}
-		
-		if (is_server_socket)
-			continue;
+	
+		for (int i = 0; i < nfds; ++i) {
+			bool is_server_socket = false;
+			for (size_t j = 0; j < _server_fds.size(); ++j) {
+				if (events[i].data.fd == _server_fds[j]) {
+					acceptClient(events[i].data.fd);
+					is_server_socket = true;
+					break;
+				}
+			}
 			
-		if (events[i].events & EPOLLIN)
-			handleClientRead(events[i].data.fd);
-
-		if (events[i].events & EPOLLOUT)
-			handleClientWrite(events[i].data.fd);
-
-		if (events[i].events & (EPOLLERR | EPOLLHUP))
-			removeClient(events[i].data.fd);
+			if (is_server_socket)
+				continue;
+				
+			if (events[i].events & EPOLLIN)
+				handleClientRead(events[i].data.fd);
+	
+			if (events[i].events & EPOLLOUT)
+				handleClientWrite(events[i].data.fd);
+	
+			if (events[i].events & (EPOLLERR | EPOLLHUP))
+				removeClient(events[i].data.fd);
+		}
+		checkTimeouts(); // Verifie et ferme les connexeions expirees
 	}
 }
 
@@ -258,7 +272,6 @@ void HttpServer::acceptClient(int server_fd) {
 		int peek_ret = recv(client_fd, peek_buffer, sizeof(peek_buffer) - 1, MSG_PEEK);
 		if (peek_ret > 0)
 			peek_buffer[peek_ret] = '\0';
-		std::cerr << CYAN << "Debug: Peek buffer:\n" << peek_buffer << DEFAULT << std::endl;
 		int ret = SSL_accept(ssl);
 		if (ret <= 0) {
 			int error = SSL_get_error(ssl, ret);
@@ -295,7 +308,7 @@ void HttpServer::acceptClient(int server_fd) {
 		throw ServerException("Failed when configuring the non-blocking mode for the client's Socket");
 	}
 
-	addToEpoll(client_fd, EPOLLIN | EPOLLET);
+	addToEpoll(client_fd, EPOLLIN);
 	_client_data[client_fd] = ClientData();
 }
 
@@ -308,35 +321,35 @@ void HttpServer::handleClientRead(int fd) {
 		SSL *ssl = _ssl_connections[fd];
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
-			bytes = SSL_read(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
-			if (bytes <= 0) {
-				int ssl_err = SSL_get_error(ssl, bytes);
-				if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-					break;
-				} else {
-					ERR_print_errors_fp(stderr);
-					close_connection = true;
-					break;
-				}
+			bytes = safeSSLRead(ssl, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
+			if (bytes == -2)
+				break; // Pas de données, on attend...
+			else if (bytes < 0) {
+				close_connection = true;
+				break;
+			} else if (bytes == 0) {
+				close_connection = true;
+				break;
 			}
+			
 			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
 	} else {
 		for (;;) {
 			memset(buffer, 0, _Config.getInt("MAX_REQUEST_SIZE"));
-			bytes = recv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1, 0);
-			if (bytes < 0) {
-				if (errno != EWOULDBLOCK && errno != EAGAIN) {
-					close_connection = true;
-				}
+			bytes = safeRecv(fd, buffer, _Config.getInt("MAX_REQUEST_SIZE") - 1);
+			if (bytes == -2)
+				break; // Pas de données, on attend...
+			else if (bytes < 0) {
+				close_connection = true;
 				break;
-			}
-			else if (bytes == 0) {
+			} else if (bytes == 0) {
 				close_connection = true;
 				break;
 			}
 			_client_data[fd].read_buffer.append(buffer, bytes);
 		}
+		_client_data[fd].lastActivity = time(NULL);
 	}
 
 
@@ -353,7 +366,7 @@ void HttpServer::handleClientRead(int fd) {
 			std::cout << std::endl;
 		}
 		std::cout << DEFAULT << std::endl;
-		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"));
+		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache);
 		
 		std::cerr << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
@@ -388,18 +401,13 @@ void HttpServer::handleClientWrite(int fd) {
 				std::string &data = client.write_queue.front();
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
-					ssize_t bytes = SSL_write(ssl, data.c_str(), to_send);
-					if (bytes < 0) {
-						int ssl_err = SSL_get_error(ssl, bytes);
-						if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-							break;
-						} else {
-							ERR_print_errors_fp(stderr);
-							removeClient(fd);
-							return;
-						}
-					}
-					if (bytes == 0) { // La connexion a ete fermee par le client
+					ssize_t bytes = safeSSLWrite(ssl, data.c_str(), to_send);
+					if (bytes == -2)
+						break; // Pas de données, on attend...
+					else if (bytes < 0) {
+						removeClient(fd);
+						return;
+					} else if (bytes == 0) { // La connexion a ete fermee par le client
 						removeClient(fd);
 						return;
 					}
@@ -416,14 +424,13 @@ void HttpServer::handleClientWrite(int fd) {
 				std::string &data = client.write_queue.front();
 				while (!data.empty()) { // Tant qu'il reste des donnees a envoyer
 					size_t to_send = std::min(data.length(), PACKET_SIZE);
-					ssize_t bytes = send(fd, data.c_str(), to_send, 0);
-					if (bytes < 0) {
-						if (errno == EWOULDBLOCK || errno == EAGAIN)
-							return; //Rien de grave, on reviendra plus tard
+					ssize_t bytes = safeSend(fd, data.c_str(), to_send);
+					if (bytes == -2)
+						break; // Pas de données, on attend...
+					else if (bytes < 0) {
 						removeClient(fd);
 						return;
-					}
-					if (bytes == 0) { // La connexion a ete fermee par le client
+					} else if (bytes == 0) { // La connexion a ete fermee par le client
 						removeClient(fd);
 						return;
 					}
@@ -506,4 +513,92 @@ std::string HttpServer::extractHost(const char *request) {
 	if (end == std::string::npos)
 		return "";
 	return peek_buffer.substr(start, end - start);
+}
+
+void HttpServer::checkTimeouts() {
+	time_t now = time(NULL);
+
+	std::map<int, ClientData>::iterator it = _client_data.begin();
+	while (it != _client_data.end()) {
+		int client_fd = it->first;
+		ClientData &data = it->second;
+
+		if ((now - data.creationTime > _Config.getInt("KEEP_ALIVE_TIMEOUT")) || (now - data.lastActivity > _Config.getInt("REQUEST_TIME_OUT"))) {
+			removeClient(client_fd);
+			it = _client_data.begin();
+		} else
+			++it;
+	}
+}
+
+ssize_t	HttpServer::safeRecv(int sockfd, void *buffer, size_t len) {
+	for (;;) {
+		ssize_t bytes = recv(sockfd, buffer, len, MSG_DONTWAIT);
+	
+		if (bytes > 0) return bytes; // Lecture reussie
+		switch (bytes) {
+			case 0:
+				return 0; // Connexion fermee
+			case -1:
+				return -2; // Le Socket est vide
+			default:
+				return -1; // Erreur
+		}
+	}
+}
+
+ssize_t HttpServer::safeSend(int sockfd, const void *buffer, size_t len) {
+	for (;;) {
+		ssize_t bytes = send(sockfd, buffer, len, MSG_DONTWAIT);
+	
+		if (bytes > 0) return bytes; // Ecriture reussie
+		switch (bytes) {
+			case 0:
+				return 0; // Connexion fermee
+			case -1:
+				return -2; // Le Socket est plein
+			default:
+				return -1; // Erreur
+		}
+	}
+}
+
+ssize_t HttpServer::safeSSLRead(SSL *ssl, void *buffer, size_t len) {
+	ssize_t bytes = SSL_read(ssl, buffer, len);
+	
+	if (bytes > 0) return bytes; // Lecture reussie
+	
+	int ssl_err = SSL_get_error(ssl, bytes);
+	
+	switch (ssl_err) {
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_WANT_WRITE:
+			return -2; // Reessayer plus tard
+		case SSL_ERROR_ZERO_RETURN:
+			return 0; // Connexion fermee
+		default:
+			return -1; // Erreur
+	}
+}
+
+ssize_t HttpServer::safeSSLWrite(SSL *ssl, const void *buffer, size_t len) {
+	ssize_t bytes = SSL_write(ssl, buffer, len);
+
+	if (bytes > 0) return bytes; // Ecriture reussie
+	
+	int ssl_err = SSL_get_error(ssl, bytes);
+	
+	switch (ssl_err) {
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_WANT_WRITE:
+			return -2; // Reessayer plus tard
+		case SSL_ERROR_ZERO_RETURN:
+			return 0; // Connexion fermee
+		default:
+			return -1; // Erreur
+	}
+}
+
+ServerCache &HttpServer::getFileCache() {
+	return _fileCache;
 }
