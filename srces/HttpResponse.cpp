@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/17 17:27:55 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 12:44:43 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -162,22 +162,14 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 // ==================== HANDLE REQUEST: GET, POST, DELETE, PUT ==================== //
 
 void HttpResponse::handleGET() {
-	std::string path = _requestParams.at("Path")[0];
-	std::string fullPath = _staticPath + path;
-	
-	std::cerr << "Debug in GET for " << fullPath << std::endl;
-	if (isCGI(path)) {
+	std::string fullPath = _requestParams.at("Path")[0];
+	// std::cerr << "Debug in GET for " << fullPath << std::endl;
+	if (isCGI(fullPath)) {
         handleCGI("GET");
         return;
     }
 	std::string content;
-	 if (path == "/") {
-		content = readFile(fullPath + "index.html");
-		_response = createResponse(content, "text/html", "");
-		return;
-	}
-
-	if (path.find("/errorPages/") != std::string::npos) {
+	if (fullPath.find("/errorPages/") != std::string::npos) {
 		content = readFile(fullPath);
 		if (content.empty()) {
 			_statusCode = 404;
@@ -210,34 +202,31 @@ void HttpResponse::handleGET() {
 
 void HttpResponse::handlePOST() {
 	std::string path = _requestParams.at("Path")[0];
-	std::cerr << RED "Debug in POST for " << path << DEFAULT << std::endl;
 	if (isCGI(path)) {
         handleCGI("POST");
         return;
     }
 	std::string content;
 	content = getErrorPage(500);
-	content += "<a href=\"/index.html\">Back</a>";
-	content += "</body></html>";
+	std::cerr << "Debug in POST: content: " << content << std::endl;
+	// content += "<a href=\"/index.html\">Back</a>";
+	// content += "</body></html>";
 	_statusCode = 500;
 	_response = createResponse(content, "text/html", "");
 }
 
-void HttpResponse::handlePUT() {
-	// dans les headers: Cookies et Authorization pour savoir si le client a le droit de mettre a jour des resources
-
-	_statusCode = 418;
-	std::string content = getErrorPage(418);
-	_response = createResponse(content, "text/html", "");
-}
+// void HttpResponse::handlePUT() {
+// 	// dans les headers: Cookies et Authorization pour savoir si le client a le droit de mettre a jour des resources
+// 	_statusCode = 418;
+// 	std::string content = getErrorPage(418);
+// 	_response = createResponse(content, "text/html", "");
+// }
 
 void HttpResponse::handleDELETE() {
 	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
    _statusCode = 401;
    std::string content = getErrorPage(401);
    _response = createResponse(content, "text/html", "");
-
-
 }
 
 // ==================== ERROR RESPONSE HANDLING ==================== //
@@ -246,43 +235,40 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_401_1")[1]);
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_401_1"));
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
 			break;
 		case 404:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_404")[1]);
-			// std::cerr << "Debug page 404 path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_404"));
 			if (content.empty()) {
 				content = "<html><body><h1>404 Not Found</h1></body></html>";
 			}
 			break;
 		case 405:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_405")[1]);
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
 			break;
 		case 418:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_1")[1]);
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418_1"));
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
 			break;
 		case 500:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_500")[1]);
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_500"));
 			if (content.empty()) {
 				content = "<html><body><h1>500 Internal Server Error</h1></body></html>";
 			}
 			break;
 		default:
-			content = readFile(_staticPath + _Config.getStringList("ERROR_PAGES_418_2")[1]);
-			// std::cerr << "Debug default page path: " << _Config.getStringList("ERROR_PAGES_404")[1] << std::endl;
+			content = readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
 			if (content.empty()) {
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
-			// content = "<html><body><h1>Unknown Error</h1></body></html>";
 	}
 	return (content);
 }
@@ -294,8 +280,7 @@ std::string HttpResponse::tagContentType(const std::string &fullPath) {
 	std::string extension = fullPath.substr(fullPath.find_last_of('.') + 1);
 	std::string contentType;
 	
-
-	std::cerr << "Debug TagContent path: " << fullPath << std::endl;
+	// std::cerr << "Debug TagContent path: " << fullPath << std::endl;
 	if (extension == "html" || extension == "htm") {
 		contentType = "text/html";
 	} else if (extension == "css") {
@@ -317,7 +302,7 @@ std::string HttpResponse::tagContentType(const std::string &fullPath) {
 	} else {
 		contentType = "application/octet-stream";  // Default for binary files
 	}
-	std::cerr << "Debug TagContent type: " << contentType << std::endl;
+	// std::cerr << "Debug TagContent type: " << contentType << std::endl;
 	return (contentType);
 }
 
@@ -335,7 +320,7 @@ std::string HttpResponse::readFile(const std::string &filePath) const {
         content = buffer.str();
         file.close();
     }
-    return content;
+    return (content);
 }
 
 std::string HttpResponse::getStatusMessage(int statusCode) const {
@@ -351,6 +336,10 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 }
 
 bool HttpResponse::isCGI(const std::string &path) {
-    return (path.find("/cgi-bin/") == 0);
+	std::string cgi = "/cgi-bin/";
+	if (path.find(cgi) != std::string::npos) {
+		return (true);
+	}
+	return (false);
 }
 

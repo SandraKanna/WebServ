@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 15:58:30 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 11:51:49 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,6 @@
 
 #include "Style.hpp"
 #include "ValidateConfig.hpp"
-
 
 class ClientRequest {
 	private:
@@ -25,16 +24,15 @@ class ClientRequest {
 		void parseRequest();
 		void validateVersion() const;
 		void validatePath();
-		void validateHeaders();
+		void validateAgent();
 		
 		// auxiliar
 		void trim(std::string &str) const;
 		std::string loadErrorPage(const std::string &filePath, const std::string &errorMessage);
-
+		bool fileExists(const std::string &filePath) const;
+		
 	public:
 		~ClientRequest();
 		explicit ClientRequest(const std::string& rawRequest, const ValidateConfig &Config);
-		
-
 		MapString getRequest() const;
 };

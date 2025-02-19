@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/17 17:33:04 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 12:44:55 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 	std::istringstream stream(rawRequest);
 	std::string line;
 
-	std::cerr << "Debug in ClientRequest constructor: \n" << rawRequest << std::endl;
+	// std::cerr << "Debug in ClientRequest constructor: \n" << rawRequest << std::endl;
 	if (std::getline(stream, line)) {
 		std::string method, path, version;
 		std::istringstream lineStream(line);
@@ -50,6 +50,14 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 			}
 		}
 	}
+	std::string body;
+    while (std::getline(stream, line)) {
+        body += line + "\n";
+    }
+    if (!body.empty()) {
+		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
+		_requestParams["Body"].push_back(body);
+	}
 	parseRequest();
 }
 
@@ -60,9 +68,14 @@ ClientRequest::~ClientRequest() {
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
-	validateVersion();
-	// validatePath();
-	validateHeaders();
+	try {
+		validateVersion();
+		validatePath();
+		validateAgent();
+	}
+	catch (std::exception &e) {
+		std::cerr << "Error: " << e.what() << std::endl;
+	}
 }
 
 void ClientRequest::validateVersion() const {
@@ -84,37 +97,26 @@ void ClientRequest::validatePath() {
 	MapString::iterator it = _requestParams.find("Path");
 	
 	if (it == _requestParams.end() || it->second.empty()) {
-		throw std::runtime_error("Path not found in request");
+		_requestParams["Path"].push_back(_Config.getString("ERROR_PAGES_404"));
+		return;
 	}
 
-	const std::string validPathsArr[] = {"/", "/images"};
-	std::vector<std::string> validPaths(validPathsArr, validPathsArr + sizeof(validPathsArr) / sizeof(validPathsArr[0]));
 	std::string path = it->second[0];
-	
 	std::cerr << "Debug: Original path from request: " << path << std::endl;
-	//redirection ver Home en attendant la page HTML
+	//redirection vers Home en attendant la page HTML
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
 	std::string fullPath = docRoot + path; 
-	if (std::find(validPaths.begin(), validPaths.end(), path) != validPaths.end()) {
+	if (path == "/" || path == "/media/" || path == "/media") {
 		_requestParams["Path"].clear();
-		_requestParams["Path"].push_back(fullPath + "index.html");
-	} else {
-		struct stat buffer;
-		if (stat(fullPath.c_str(), &buffer) == 0) {
-			if (S_ISDIR(buffer.st_mode)) {
-				_requestParams["Path"].clear();
-				_requestParams["Path"].push_back(docRoot + "index.html");
-				std::cerr << "Debug: Path is a directory, redirected to: " << docRoot + "/index.html" << std::endl;
-			} else if (!S_ISREG(buffer.st_mode)) {
-				throw std::runtime_error("Invalid path: " + path);
-			}
-		} else {
-			throw std::runtime_error("File not found: " + path);
-		}
-	}
+		_requestParams["Path"].push_back(docRoot + "/index.html");
+	} else if (fileExists(fullPath)) {
+		_requestParams["Path"].clear();
+		_requestParams["Path"].push_back(fullPath);
+	} 
+
 }
 
-void ClientRequest::validateHeaders() {
+void ClientRequest::validateAgent() {
 	MapString::iterator it = _requestParams.find("User-Agent");
 	if (it != _requestParams.end()) {
 		const std::string userAgent = it->second[0];
@@ -124,7 +126,6 @@ void ClientRequest::validateHeaders() {
 	} else {
 		throw std::runtime_error("User-Agent header missing");
 	}
-
 }
 
 // ---------------------- GETTERS ----------------------------- //
@@ -155,4 +156,10 @@ std::string ClientRequest::loadErrorPage(const std::string &filePath, const std:
 	std::stringstream buffer;
 	buffer << file.rdbuf();
 	return buffer.str();
+}
+
+
+bool ClientRequest::fileExists(const std::string &filePath) const {
+	std::ifstream file(filePath.c_str());
+	return file.good();
 }

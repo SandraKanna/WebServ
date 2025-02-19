@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/17 16:37:40 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/19 12:16:48 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -353,42 +353,7 @@ void HttpServer::handleClientRead(int fd) {
 			std::cout << std::endl;
 		}
 		std::cout << DEFAULT << std::endl;
-		
-		// std::clog << "Method: " << Client.getMethod() << std::endl;
-		// std::clog << "Path: " << Client.getPath() << std::endl;
-		// std::clog << "Version: " << Client.getVersion() << std::endl;
-		// std::clog << "Headers:" << std::endl;
-		// MapString headers = Client.getHeaders();
-		// for (MapString::const_iterator it = headers.begin(); it != headers.end(); ++it) {
-		// 	std::clog << "  " << it->first << ": ";
-		// 	std::vector<std::string> values = it->second;
-		// 	for (size_t i = 0; i < values.size(); ++i) {
-		// 		std::clog << values[i];
-		// 		if (i != values.size() - 1)
-		// 			std::clog << ", ";
-		// 	}
-		// 	std::clog << std::endl;
-		// }
-		// std::clog << "Body:" << std::endl << Client.getBody() << std::endl;
-		// std::clog << "================================================================\n" << DEFAULT << std::endl;
-		// ClientRequest ClientValidated(Client, _Config);
-		// std::cerr << BLUE << "Debug: Client request validated" << DEFAULT << std::endl;
-		// MapString currentRequestParams;
-		// currentRequestParams["Method"].push_back(ClientValidated.getMethod());
-		// currentRequestParams["Path"].push_back(ClientValidated.getPath());
-		// currentRequestParams["Version"].push_back(ClientValidated.getVersion());
-		
-		// MapString newHeaders = ClientValidated.getHeaders();
-		// for (MapString::const_iterator it = newHeaders.begin(); it != newHeaders.end(); ++it) {
-		// 	std::clog << "  " << it->first << ": ";
-		// 	std::vector<std::string> values = it->second;
-		// 	for (size_t i = 0; i < values.size(); ++i) {
-		// 		currentRequestParams[it->first].push_back(values[i]);
-		// 	}
-		// }
-		// currentRequestParams["Body"].push_back(ClientValidated.getBody());
-		
-		HttpResponse response(_Config, request, "./siteWebCss");
+		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"));
 		
 		std::cerr << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
