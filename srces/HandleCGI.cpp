@@ -1,147 +1,155 @@
 #include "HttpResponse.hpp"
 
 void HttpResponse::handleCGI(const std::string &method) {
-    std::string scriptPath = _requestParams.at("Path")[0];
-    if (!fileExists(scriptPath)) {
-        _statusCode = 404;
-        std::string content = getErrorPage(404);
-        _response = createResponse(content, "text/html", "");
-        return;
-    }
+	std::string scriptPath = _requestParams.at("Path")[0];
+	if (!fileExists(scriptPath)) {
+		_statusCode = 404;
+		std::string content = getErrorPage(404);
+		_response = createResponse(content, "text/html", "");
+		return;
+	}
 
-    bool hasBody = false;
-    std::string requestBody = "";
-    if (method == "POST") {
-        MapString::iterator it = _requestParams.find("Body");
-        if (it != _requestParams.end() && !it->second.empty()) {
-            hasBody = true;
-            requestBody = it->second[0];
-            // std::cerr << RED "Debug in CGI for requestBody " << requestBody << DEFAULT << std::endl;
-        }
-        // else 
-        //     std::cerr << RED "Debug in CGI: NO  BODY " << DEFAULT << std::endl;
-    }
+	bool hasBody = false;
+	std::string requestBody = "";
+	if (method == "POST") {
+		MapString::iterator it = _requestParams.find("Body");
+		if (it != _requestParams.end() && !it->second.empty()) {
+			hasBody = true;
+			requestBody = it->second[0];
+			// std::cerr << RED "Debug in CGI for requestBody " << requestBody << DEFAULT << std::endl;
+		}
+		// else 
+		// 	std::cerr << RED "Debug in CGI: NO  BODY " << DEFAULT << std::endl;
+	}
 
-    _response = runCGIScript(scriptPath, method, hasBody, requestBody);
+	_response = runCGIScript(scriptPath, method, hasBody, requestBody);
 }
 
 std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody) {
-    int outPipe[2];
-    std::string content;
-    if (hasBody) {
-        content = requestBody;
-    }
+	int outPipe[2];
+	std::string content;
+	if (hasBody) {
+		content = requestBody;
+	}
 
-    if (pipe(outPipe) == -1) {
-        _statusCode = 500;
-        content = getErrorPage(500);
-        return (createResponse(content, "text/html", ""));
-    }
+	if (pipe(outPipe) == -1) {
+		_statusCode = 500;
+		content = getErrorPage(500);
+		return (createResponse(content, "text/html", ""));
+	}
 
-    int inPipe[2] = { -1, -1 };
-    if (hasBody) {
-        if (pipe(inPipe) == -1) {
-            close(outPipe[0]);
-            close(outPipe[1]);
-            _statusCode = 500;
-            content = getErrorPage(500);
-            return (createResponse(content, "text/html", ""));
-        }
-    }
+	int inPipe[2] = { -1, -1 };
+	if (hasBody) {
+		if (pipe(inPipe) == -1) {
+			close(outPipe[0]);
+			close(outPipe[1]);
+			_statusCode = 500;
+			content = getErrorPage(500);
+			return (createResponse(content, "text/html", ""));
+		}
+	}
 
-    pid_t pid = fork();
-    if (pid == -1) {
-        if (hasBody) {
-            close(inPipe[0]);
-            close(inPipe[1]);
-        }
-        close(outPipe[0]);
-        close(outPipe[1]);
-        _statusCode = 500;
-        content = getErrorPage(500);
-        return (createResponse(content, "text/html", ""));
-    }
+	pid_t pid = fork();
+	if (pid == -1) {
+		if (hasBody) {
+			close(inPipe[0]);
+			close(inPipe[1]);
+		}
+		close(outPipe[0]);
+		close(outPipe[1]);
+		_statusCode = 500;
+		content = getErrorPage(500);
+		return (createResponse(content, "text/html", ""));
+	}
 
-    if (pid == 0) {
-        // child
-        close(outPipe[0]);
-        if (hasBody) {
-            close(inPipe[1]);
-        }
-        childProcessCGI(scriptPath, method, hasBody, requestBody, outPipe[1], (hasBody ? inPipe[0] : -1));
-        exit(1);
-    } else {
-        // parent
-        if (hasBody) {
-            close(inPipe[0]);
-        }
-        close(outPipe[1]);
-        return (parentProcessCGI(pid, outPipe[0], (hasBody ? inPipe[1] : -1), hasBody, requestBody));
-    }
+	if (pid == 0) {
+		// child
+		close(outPipe[0]);
+		if (hasBody) {
+			close(inPipe[1]);
+		}
+		childProcessCGI(scriptPath, method, hasBody, requestBody, outPipe[1], (hasBody ? inPipe[0] : -1));
+		exit(1);
+	} else {
+		// parent
+		if (hasBody) {
+			close(inPipe[0]);
+		}
+		close(outPipe[1]);
+		return (parentProcessCGI(pid, outPipe[0], (hasBody ? inPipe[1] : -1), hasBody, requestBody));
+	}
 }
 
 void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody, int outPipeWrite, int inPipeRead) {
-    dup2(outPipeWrite, STDOUT_FILENO);
-    close(outPipeWrite);
+	dup2(outPipeWrite, STDOUT_FILENO);
+	close(outPipeWrite);
 
-    if (hasBody && inPipeRead != -1) {
-        dup2(inPipeRead, STDIN_FILENO);
-        close(inPipeRead);
-    }
+	if (hasBody && inPipeRead != -1) {
+		dup2(inPipeRead, STDIN_FILENO);
+		close(inPipeRead);
+	}
 
-    setenv("REQUEST_METHOD", method.c_str(), 1);
-    MapString::iterator it = _requestParams.find("Query-String");
-    if (it != _requestParams.end()) {
-        setenv("QUERY_STRING", it->second[0].c_str(), 1);
-    }
+	setenv("REQUEST_METHOD", method.c_str(), 1);
+	MapString::iterator it = _requestParams.find("Query-String");
+	if (it != _requestParams.end()) {
+		setenv("QUERY_STRING", it->second[0].c_str(), 1);
+	}
 
-    if (hasBody) {
-        std::ostringstream oss;
-        oss << requestBody.size();
-        setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
-    }
+	if (hasBody) {
+		std::ostringstream oss;
+		oss << requestBody.size();
+		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
+	}
 
-     // Determine the correct interpreter (e.g., Python, PHP)
-     std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
-     std::string command;
-     
-    if (fileExtension != "py" && fileExtension != "sh") {
-        std::cerr << RED "script type not supported" << DEFAULT << std::endl;
-        exit(1);
-    }
+	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
+    	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
+	}
 
-     // use execl to execute any kind of script
-    execl(scriptPath.c_str(), scriptPath.c_str(), (char *)NULL);
-    perror("execl failed");
-    exit(1);
+	// Verify the correct script type (Python, PHP, )
+	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
+	
+	if (fileExtension == "py") {
+		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
+	} else if (fileExtension == "php") {
+		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
+	}
+	else {
+		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
+		exit(1);
+	}
+	
+	// use execl to execute any kind of script
+	execl(scriptPath.c_str(), scriptPath.c_str(), (char *)NULL);
+	perror("execl failed");
+	exit(1);
 }
 
 std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, bool hasBody, const std::string &requestBody) {
-    if (hasBody && inPipeWrite != -1) {
-        size_t totalWritten = 0;
-        while (totalWritten < requestBody.size()) {
-            ssize_t written = write(inPipeWrite, requestBody.c_str() + totalWritten, requestBody.size() - totalWritten);
-            if (written < 0)
-                break;
-            totalWritten += written;
-        }
-        close(inPipeWrite);
-    }
+	if (hasBody && inPipeWrite != -1) {
+		size_t totalWritten = 0;
+		while (totalWritten < requestBody.size()) {
+			ssize_t written = write(inPipeWrite, requestBody.c_str() + totalWritten, requestBody.size() - totalWritten);
+			if (written < 0)
+				break;
+			totalWritten += written;
+		}
+		close(inPipeWrite);
+	}
 
-    std::string cgiOutput;
-    char buffer[4096];
-    ssize_t bytesRead;
-    while ((bytesRead = read(outPipeRead, buffer, sizeof(buffer))) > 0) {
-        cgiOutput.append(buffer, bytesRead);
-    }
-    close(outPipeRead);
+	std::string cgiOutput;
+	char buffer[4096];
+	ssize_t bytesRead;
+	while ((bytesRead = read(outPipeRead, buffer, sizeof(buffer))) > 0) {
+		cgiOutput.append(buffer, bytesRead);
+	}
+	close(outPipeRead);
 
-    int status;
-    waitpid(childPid, &status, 0);
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        std::string error = getErrorPage(500);
-        return (createResponse(error, "text/html", ""));
-    }
-
-    return (createResponse(cgiOutput, "text/html", ""));
+	int status;
+	waitpid(childPid, &status, 0);
+	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+		std::string error = getErrorPage(500);
+		_statusCode = 500;
+		return (createResponse(error, "text/html", ""));
+	}
+	return (createResponse(cgiOutput, "text/html", ""));
 }
