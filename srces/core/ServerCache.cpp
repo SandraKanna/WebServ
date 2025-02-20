@@ -13,10 +13,11 @@
 #include "ServerCache.hpp"
 
 ServerCache::ServerCache(size_t maxSize, time_t expirationTime) \
-    : _maxSize(maxSize), _expirationTime(expirationTime) {}
+    : _maxSize(maxSize), _expirationTime(expirationTime), _enabled(maxSize > 0) {}
     
 bool ServerCache::getCache(const std::string &path, std::vector<char> &data) {
-    std::cerr << BLUE << "ServerCache::getCache" << DEFAULT << std::endl;
+    if (!_enabled) return false;
+    
     
     std::map<std::string, CacheEntry>::iterator it = _cache.find(path);
     if (it != _cache.end()) {
@@ -24,6 +25,7 @@ bool ServerCache::getCache(const std::string &path, std::vector<char> &data) {
         time_t now = std::time(0);
         if (difftime(now, it->second.timestamp) <= _expirationTime) {
             data = it->second.content;
+            std::cerr << BLUE << "ServerCache::getCache" << DEFAULT << std::endl;
             return true;
         } else {
             _cache.erase(it); // Supprime le cache expiré
@@ -33,9 +35,12 @@ bool ServerCache::getCache(const std::string &path, std::vector<char> &data) {
 }
     
 void ServerCache::storeCache(const std::string &path, const std::vector<char> &data) {
+    if (!_enabled) return;
+
     std::cerr << BLUE << "ServerCache::storeCache" << DEFAULT << std::endl;
     // Vérifie si le cache est plein
     if (_cache.size() >= _maxSize) {
+        std::cerr << YELLOW << "Cache is full, removing the oldest entry" << DEFAULT << std::endl;
         _cache.erase(_cache.begin()); // Supprime le premier élément
     }
     CacheEntry entry;
@@ -47,21 +52,21 @@ void ServerCache::storeCache(const std::string &path, const std::vector<char> &d
 std::string ServerCache::readFile(const std::string &filePath) {
     std::vector<char> fileData;
     
-    // Vérifie si le fichier est en cache
-    if (!getCache(filePath, fileData)) {
-        // Lire le fichier depuis le disque
-        std::ifstream file(filePath.c_str(), std::ios::binary);
-        if (file) {
-            fileData.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-            storeCache(filePath, fileData); // Stocke le fichier en cache
-		}
-    }
-    
-    if (!fileData.empty()) {
+    // Vérifie si le cache est activé et fonctionnel
+    if (_enabled && getCache(filePath, fileData)) {
         std::string ret(fileData.begin(), fileData.end());
-		return ret;
-    } else
-        return "";
+        return ret;
+    }
+    // Lire le fichier depuis le disque
+    std::ifstream file(filePath.c_str(), std::ios::binary);
+    if (file) {
+        fileData.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        if (_enabled)
+            storeCache(filePath, fileData); // Stocke le fichier en cache
+        std::string ret(fileData.begin(), fileData.end());
+        return ret;
+    }
+    return "";
 }
 
 ServerCache::~ServerCache() {

@@ -25,7 +25,9 @@ HttpServer::HttpServer(const ValidateConfig &Config)
 	: _Config(Config)
 	, _epoll_fd(-1)
 	, _running(false)
-	, _fileCache(ServerCache(10, _Config.getInt("MAX_AGE"))) {
+	, _fileCache(ServerCache(
+		Config.isBool("ENABLE_CACHE") ? Config.getInt("MAX_CACHE_SIZE") : 0,
+		Config.getInt("MAX_AGE"))) {
 	
 	initializeSockets();
 }
@@ -196,6 +198,11 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 
 void HttpServer::start() {
 	_running = true;
+	// Afficher si le cache est activé ou non
+	if (_Config.isBool("ENABLE_CACHE") && _Config.getInt("MAX_CACHE_SIZE") > 0)
+		std::cout << GREEN << "Cache is enabled" << DEFAULT << std::endl;
+	else
+		std::cout << YELLOW << "Cache is disabled" << DEFAULT << std::endl;
 	// Afficher les ports sur lesquels le serveur est démarré
 	std::cout << GREEN << "Server is started on the port ";
 	for (size_t i = 0; i < _Config.getPorts().size(); ++i) {
