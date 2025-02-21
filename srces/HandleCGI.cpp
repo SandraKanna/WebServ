@@ -31,6 +31,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 	}
 
 	if (pipe(outPipe) == -1) {
+		std::cerr << RED "pipe failed" << DEFAULT << std::endl;
 		_statusCode = 500;
 		content = getErrorPage(500);
 		return (createResponse(content, "text/html", ""));
@@ -49,6 +50,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 
 	pid_t pid = fork();
 	if (pid == -1) {
+		std::cerr << RED "fork failed" << DEFAULT << std::endl;
 		if (hasBody) {
 			close(inPipe[0]);
 			close(inPipe[1]);
@@ -89,16 +91,19 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		std::ostringstream oss;
 		oss << requestBody.size();
 		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
+		std::clog << CYAN "Content-Length passed to CGI: " << requestBody.size(); << DEFAULT << std::endl;
 	}
 
 	setenv("REQUEST_METHOD", method.c_str(), 1);
 	MapString::iterator it = _requestParams.find("Query-String");
 	if (it != _requestParams.end()) {
 		setenv("QUERY_STRING", it->second[0].c_str(), 1);
+		std::clog << "Query-String passed to CGI: " << it->second[0]; << std::endl;
 	}
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
     	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
+		std::clog << CYAN "Content-Type passed to CGI: " << requestBody.size(); << DEFAULT << std::endl;
 	}
 
 	// Verify the correct script type (Python, PHP, )
