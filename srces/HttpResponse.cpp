@@ -3,14 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-<<<<<<< Updated upstream
-/*   Updated: 2025/02/21 12:49:20 by skanna           ###   ########.fr       */
-=======
-/*   Updated: 2025/02/21 13:33:47 by pdeson           ###   ########.fr       */
->>>>>>> Stashed changes
+/*   Updated: 2025/02/21 14:57:28 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -220,14 +216,8 @@ void HttpResponse::handlePOST() {
     }
 	// else: check si le client a l'autorisation pour uploader (login page)
 	std::string content;
-<<<<<<< Updated upstream
-	content = getErrorPage(418);
-	_statusCode = 418;
-=======
-	content = getErrorPage(500);
-	std::clog << "Debug in POST: content: " << content << std::endl;
-	_statusCode = 500;
->>>>>>> Stashed changes
+	content = getErrorPage(405);
+	_statusCode = 405;
 	_response = createResponse(content, "text/html", "");
 }
 

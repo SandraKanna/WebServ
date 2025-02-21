@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/21 13:47:34 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 13:59:14 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -372,7 +372,7 @@ void HttpServer::handleClientRead(int fd) {
 				std::clog << it->second[i] << " ";
 			std::clog << std::endl;
 		}
-		std::cout << DEFAULT << std::endl;
+		std::clog << DEFAULT << std::endl;
 		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache, Client.getStatus());
 		
 		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";

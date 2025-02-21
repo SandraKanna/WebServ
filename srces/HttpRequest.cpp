@@ -3,14 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-<<<<<<< Updated upstream
-/*   Updated: 2025/02/21 12:52:00 by skanna           ###   ########.fr       */
-=======
-/*   Updated: 2025/02/21 13:32:32 by pdeson           ###   ########.fr       */
->>>>>>> Stashed changes
+/*   Updated: 2025/02/21 14:56:53 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,7 +123,7 @@ void ClientRequest::validatePath() {
 				_requestParams["Path"].push_back(docRoot + "/index.html");
 			}
 			else {
-				_status = 418;
+				_status = 405;
 			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
@@ -143,7 +139,9 @@ void ClientRequest::validateAgent() {
 	MapString::iterator it = _requestParams.find("User-Agent");
 	if (it != _requestParams.end()) {
 		const std::string userAgent = it->second[0];
-		if (userAgent.find("Mozilla") == std::string::npos && userAgent.find("curl") == std::string::npos) {
+		if (userAgent.find("Mozilla") == std::string::npos && \
+			userAgent.find("curl") == std::string::npos && \
+			userAgent.find("Go-http-client") == std::string::npos) {
 			_status = 418;
 		}
 	} else {
