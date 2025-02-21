@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 19:03:28 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/21 19:38:18 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,7 +74,7 @@ std::string compressGzip(const std::string &str) {
 	zs.avail_in = static_cast<uInt>(str.size());
 	
 	int ret;
-	char outbuffer[32768];
+	char outbuffer[32768]; // 32KB standard buffer size for compression
 	std::string outstring;
 	
 	// compresser les blocs de donnees
@@ -107,7 +107,7 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     // check if redirection
 	if (_statusCode == 301) {
         std::string location = _requestParams.at("Path")[0];
-        std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
+        std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
         headers += "Location: " + location + "\r\n";
         headers += "Content-Length: 0\r\n";
         headers += "Connection: close\r\n\r\n";
@@ -319,7 +319,7 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 }
 
 bool HttpResponse::isCGI(const std::string &path) {
-	std::string cgi = "/cgi-bin/";
+	std::string cgi = _Config.getString("CGI_BIN");
 	if (path.find(cgi) != std::string::npos) {
 		return (true);
 	}

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 10:21:22 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 19:38:46 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -122,6 +122,9 @@ void ValidateConfig::validate() {
 		_configOk["MAX_CGI_OUTPUT_SIZE"].push_back("10485760");
 		_configOkInt["MAX_CGI_OUTPUT_SIZE"].push_back(10485760);
 	} else {
+		if (it->second[0] < 1048576) {
+			throw std::runtime_error("MAX_CGI_OUTPUT_SIZE is below the allowed minimum (1MB).");
+		}
 		if (it->second[0] > 10485760) {
 			throw std::runtime_error("MAX_CGI_OUTPUT_SIZE exceeds the allowed value (10MB).");
 		}
@@ -135,6 +138,9 @@ void ValidateConfig::validate() {
 		_configOk["CGI_BUFFER_SIZE"].push_back("8192");
 		_configOkInt["CGI_BUFFER_SIZE"].push_back(8192);
 	} else {
+		if (it->second[0]  < 4096) {
+			throw std::runtime_error("CGI_BUFFER_SIZE is below the allowed minimum (4KB).");
+		}
 		if (it->second[0] > 8192) {
 			throw std::runtime_error("CGI_BUFFER_SIZE exceeds the allowed value (8KB).");
 		}

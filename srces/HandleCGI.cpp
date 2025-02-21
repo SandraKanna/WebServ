@@ -105,8 +105,10 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
 	
 	if (fileExtension == "py") {
+		std::clog << CYAN "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
+		std::clog << CYAN "executing PHP script" << DEFAULT << std::endl;
 		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
@@ -131,11 +133,20 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	}
 
 	std::string cgiOutput;
-	char buffer[4096];
+	std::vector<char> buffer(_Config.getInt("CGI_BUFFER_SIZE"));
+ 	int maxOutputSize = _Config.getInt("MAX_CGI_OUTPUT_SIZE");
+
 	ssize_t bytesRead;
-	while ((bytesRead = read(outPipeRead, buffer, sizeof(buffer))) > 0) {
-		cgiOutput.append(buffer, bytesRead);
-	}
+    while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
+        cgiOutput.append(buffer.data(), bytesRead);
+        if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
+            _statusCode = 500;
+            std::string error = getErrorPage(500);
+            close(outPipeRead);
+			std::cerr << RED "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << DEFAULT << std::endl;
+            return (createResponse(error, "text/html", ""));
+        }
+    }
 	close(outPipeRead);
 
 	int status;
@@ -143,7 +154,7 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
 		std::string error = getErrorPage(500);
 		_statusCode = 500;
-		std::cerr << RED "Debug: error 500, child failed" << DEFAULT << std::endl;
+		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
 	return (createResponse(cgiOutput, "text/html", ""));
