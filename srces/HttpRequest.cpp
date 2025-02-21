@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/21 10:56:20 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 11:25:54 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,10 +50,10 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		}
 	}
 	std::string body;
-    while (std::getline(stream, line)) {
-        body += line + "\n";
-    }
-    if (!body.empty()) {
+	while (std::getline(stream, line)) {
+		body += line + "\n";
+	}
+	if (!body.empty()) {
 		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
 		_requestParams["Body"].push_back(body);
 	}
@@ -116,14 +116,15 @@ void ClientRequest::validatePath() {
 				_requestParams["Path"].push_back(docRoot + "/index.html");
 			}
 			else {
-				std::cerr << RED "Debug: path is a directory but....." DEFAULT << std::endl;
-				DIR *dir;
-				dir = opendir(fullPath.c_str());
-				if (!dir) {
-					std::cerr << RED "Debug: not a directory" DEFAULT << std::endl;
+				// DIR *dir;
+				// dir = opendir(fullPath.c_str());
+				// if (!dir) {
+				// 	std::cerr << RED "Debug: not a directory" DEFAULT << std::endl;
 					sendTeaPot();
-					return;
-				}
+				// 	return;
+				// }
+				// std::cerr << RED "Debug: path is a directory and could be opened" DEFAULT << std::endl;
+
 			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
@@ -162,19 +163,29 @@ void ClientRequest::trim(std::string &str) const {
 	str = str.substr(start, end - start + 1);
 }
 
-std::string ClientRequest::normalizePath(const std::string  &path) const {
-	std::string normalized = path;
-	while (normalized.length() > 1 && normalized[0] == '/' && normalized[1] == '/') {
-		normalized.erase(0,1);
+std::string ClientRequest::normalizePath(const std::string &path) {
+	std::string result = path;
+	//trim extra slashes at the begining
+	while (result.find("//") != std::string::npos) {
+		size_t pos = result.find("//");
+		result.erase(pos, 1);
 	}
-	return (normalized);
+	//trim extra slashes at the end
+	while (result.size() > 1 && result[result.size()-1] == '/') {
+        result.erase(result.size()-1, 1);
+    }
+	_requestParams["Path"].clear();
+	_requestParams["Path"].push_back(result);
+	return (result);
 }
 
 void ClientRequest::sendTeaPot() {
 	_requestParams["Method"].clear();
 	_requestParams["Method"].push_back("GET");
 	_requestParams["Path"].clear();
-	_requestParams["Path"].push_back(_Config.getString("ERROR_PAGES_418_1"));
+	_requestParams["Path"].push_back(_Config.getString("DOCUMENT_ROOT")+_Config.getString("ERROR_PAGES_418_1"));
+	std::cerr << RED "Debug: sending teapot" DEFAULT << std::endl;
+
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {
