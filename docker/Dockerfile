@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     vim \
     zlib1g \
     zlib1g-dev \
+    libssl-dev \
     python3 \
     python3-pip \
     bash-completion \

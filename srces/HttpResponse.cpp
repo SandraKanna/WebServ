@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 15:58:43 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 19:03:28 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,17 +19,7 @@ HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& request
 	, _statusCode(status)
 	, _response("")
 	, _cache(cache) {
-	
-	std::clog << "Debug in constructor HTTP response:\n";
-	for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
-		std::clog << "  " << it->first << ": ";
-		for (size_t i = 0; i < it->second.size(); ++i) {
-			std::clog << it->second[i];
-			if (i != it->second.size() - 1)
-				std::clog << ", ";
-		}
-		std::clog << std::endl << std::endl;
-	}
+
 	if (status == 200) {
 		this->handleRequest();
 	}
@@ -174,7 +164,12 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     }
 
     headers += "Content-Length: " + std::string(length) + "\r\n";
-    headers += "Connection: keep-alive\r\n\r\n";
+	
+	if (_requestParams.at("Method")[0] == "POST") {
+		headers += "Connection: close\r\n\r\n";
+	} else {
+   		headers += "Connection: keep-alive\r\n\r\n";
+	}
 
     return (headers + finalContent);
 }
@@ -266,6 +261,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 		default:
 			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
 			if (content.empty()) {
+				std::cerr << RED "DEBUG: unkwon error" << DEFAULT << std::endl;
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
 	}
