@@ -6,13 +6,13 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/21 11:25:54 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 12:52:00 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpRequest.hpp"
 
-ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig &Config) : _Config(Config) {
+ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig &Config) : _Config(Config), _status(200) {
 	std::istringstream stream(rawRequest);
 	std::string line;
 
@@ -69,6 +69,10 @@ MapString ClientRequest::getRequest() const {
 	return (_requestParams);
 }
 
+int ClientRequest::getStatus() const {
+	return (_status);
+}
+
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
@@ -80,7 +84,7 @@ void ClientRequest::parseRequest() {
 void ClientRequest::validateVersion() {
 	MapString::const_iterator it = _requestParams.find("Version");
 	if (it == _requestParams.end() || it->second.empty()) {
-		sendTeaPot();
+		_status = 418;
 		return;
 	}
 
@@ -88,49 +92,42 @@ void ClientRequest::validateVersion() {
 	std::vector<std::string> validVersions(validVersionsArr, validVersionsArr + sizeof(validVersionsArr) / sizeof(validVersionsArr[0]));
 
 	if (std::find(validVersions.begin(), validVersions.end(), it->second[0]) == validVersions.end()) {
-		sendTeaPot();
+		_status = 418;
 	}
 }
 
 void ClientRequest::validatePath() {
 	MapString::iterator it = _requestParams.find("Path");
-	
 	if (it == _requestParams.end() || it->second.empty()) {
-		_requestParams["Path"].push_back(_Config.getString("ERROR_PAGES_404"));
+		_status = 404;
 		return;
 	}
 	
-	std::string path = normalizePath(it->second[0]);
-	std::cerr << RED "DEbug: in validatepath path: " << path << DEFAULT << std::endl;
+	std::string original = it->second[0];
+	std::string normalized = normalizePath(original);
+	if (normalized != original) {
+		_status = 301;
+		_requestParams["Path"].clear();
+		_requestParams["Path"].push_back(normalized);
+		return;
+	}
+	
 	struct stat buffer;
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
-	std::string fullPath = docRoot + path; 
+	std::string fullPath = docRoot + normalized; 
 	if (stat(fullPath.c_str(), &buffer) == 0) {
-		std::cerr << RED "Debug: path exists" DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
-			std::cerr << RED "Debug: path is a directory" DEFAULT << std::endl;
 			// c'est un repertoire
-			if (path == "/" || path == "/media/" || path == "/media") {
-				std::cerr << RED "Debug: redirection to home" DEFAULT << std::endl;
+			if (normalized == "/" || normalized == "/media/" || normalized == "/media") {
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(docRoot + "/index.html");
 			}
 			else {
-				// DIR *dir;
-				// dir = opendir(fullPath.c_str());
-				// if (!dir) {
-				// 	std::cerr << RED "Debug: not a directory" DEFAULT << std::endl;
-					sendTeaPot();
-				// 	return;
-				// }
-				// std::cerr << RED "Debug: path is a directory and could be opened" DEFAULT << std::endl;
-
+				_status = 418;
 			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
-			std::cerr << RED "Debug: path is a file" DEFAULT << std::endl;
 			if (fileExists(fullPath)) {
-				// std::cerr << "Debug: Original path from request: " << path << std::endl;
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(fullPath);
 			}
@@ -143,10 +140,10 @@ void ClientRequest::validateAgent() {
 	if (it != _requestParams.end()) {
 		const std::string userAgent = it->second[0];
 		if (userAgent.find("Mozilla") == std::string::npos && userAgent.find("curl") == std::string::npos) {
-			sendTeaPot();
+			_status = 418;
 		}
 	} else {
-		sendTeaPot();
+		_status = 418;
 	}
 }
 
@@ -172,20 +169,11 @@ std::string ClientRequest::normalizePath(const std::string &path) {
 	}
 	//trim extra slashes at the end
 	while (result.size() > 1 && result[result.size()-1] == '/') {
-        result.erase(result.size()-1, 1);
-    }
+		result.erase(result.size()-1, 1);
+	}
 	_requestParams["Path"].clear();
 	_requestParams["Path"].push_back(result);
 	return (result);
-}
-
-void ClientRequest::sendTeaPot() {
-	_requestParams["Method"].clear();
-	_requestParams["Method"].push_back("GET");
-	_requestParams["Path"].clear();
-	_requestParams["Path"].push_back(_Config.getString("DOCUMENT_ROOT")+_Config.getString("ERROR_PAGES_418_1"));
-	std::cerr << RED "Debug: sending teapot" DEFAULT << std::endl;
-
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {

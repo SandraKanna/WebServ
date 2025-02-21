@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/19 16:43:19 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 12:19:02 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@
 
 class HttpResponse {
 public:
-	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache);
+	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache, int status);
 	~HttpResponse();
 	std::string getResponse() const;
 	

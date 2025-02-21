@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/19 16:37:00 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 11:57:55 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -366,7 +366,7 @@ void HttpServer::handleClientRead(int fd) {
 			std::cout << std::endl;
 		}
 		std::cout << DEFAULT << std::endl;
-		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache);
+		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache, Client.getStatus());
 		
 		std::cerr << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
