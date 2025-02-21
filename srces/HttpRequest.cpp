@@ -3,16 +3,16 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/19 14:07:38 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 12:52:00 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpRequest.hpp"
 
-ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig &Config) : _Config(Config) {
+ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig &Config) : _Config(Config), _status(200) {
 	std::istringstream stream(rawRequest);
 	std::string line;
 
@@ -50,10 +50,10 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		}
 	}
 	std::string body;
-    while (std::getline(stream, line)) {
-        body += line + "\n";
-    }
-    if (!body.empty()) {
+	while (std::getline(stream, line)) {
+		body += line + "\n";
+	}
+	if (!body.empty()) {
 		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
 		_requestParams["Body"].push_back(body);
 	}
@@ -69,57 +69,65 @@ MapString ClientRequest::getRequest() const {
 	return (_requestParams);
 }
 
+int ClientRequest::getStatus() const {
+	return (_status);
+}
+
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
-	try {
-		validateVersion();
-		validatePath();
-		validateAgent();
-	}
-	catch (std::exception &e) {
-		std::cerr << "Error: " << e.what() << std::endl;
-	}
+	validateVersion();
+	validatePath();
+	validateAgent();
 }
 
-void ClientRequest::validateVersion() const {
+void ClientRequest::validateVersion() {
 	MapString::const_iterator it = _requestParams.find("Version");
 	if (it == _requestParams.end() || it->second.empty()) {
-		throw std::runtime_error("HTTP version not found in request");
+		_status = 418;
+		return;
 	}
 
 	const	std::string validVersionsArr[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
 	std::vector<std::string> validVersions(validVersionsArr, validVersionsArr + sizeof(validVersionsArr) / sizeof(validVersionsArr[0]));
 
-
 	if (std::find(validVersions.begin(), validVersions.end(), it->second[0]) == validVersions.end()) {
-		throw std::runtime_error("Invalid HTTP version: " + it->second[0]);
+		_status = 418;
 	}
 }
 
 void ClientRequest::validatePath() {
 	MapString::iterator it = _requestParams.find("Path");
-	
 	if (it == _requestParams.end() || it->second.empty()) {
-		_requestParams["Path"].push_back(_Config.getString("ERROR_PAGES_404"));
+		_status = 404;
 		return;
 	}
 	
-	std::string path = it->second[0];
+	std::string original = it->second[0];
+	std::string normalized = normalizePath(original);
+	if (normalized != original) {
+		_status = 301;
+		_requestParams["Path"].clear();
+		_requestParams["Path"].push_back(normalized);
+		return;
+	}
+	
 	struct stat buffer;
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
-	std::string fullPath = docRoot + path; 
+	std::string fullPath = docRoot + normalized; 
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		if (S_ISDIR(buffer.st_mode)) {
 			// c'est un repertoire
-			if (path == "/" || path == "/media/" || path == "/media") {
+			if (normalized == "/" || normalized == "/media/" || normalized == "/media") {
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(docRoot + "/index.html");
-			}	
+			}
+			else {
+				_status = 418;
+			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
 			if (fileExists(fullPath)) {
-				std::cerr << "Debug: Original path from request: " << path << std::endl;
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(fullPath);
 			}
@@ -132,10 +140,10 @@ void ClientRequest::validateAgent() {
 	if (it != _requestParams.end()) {
 		const std::string userAgent = it->second[0];
 		if (userAgent.find("Mozilla") == std::string::npos && userAgent.find("curl") == std::string::npos) {
-			throw std::runtime_error("Unsupported User-Agent: " + userAgent);
+			_status = 418;
 		}
 	} else {
-		throw std::runtime_error("User-Agent header missing");
+		_status = 418;
 	}
 }
 
@@ -152,18 +160,23 @@ void ClientRequest::trim(std::string &str) const {
 	str = str.substr(start, end - start + 1);
 }
 
-std::string ClientRequest::loadErrorPage(const std::string &filePath, const std::string &errorMessage) {
-	std::ifstream file(filePath.c_str());
-	if (!file.is_open()) {
-		return "<html><body><h1>Error</h1><p>" + errorMessage + "</p></body></html>";
+std::string ClientRequest::normalizePath(const std::string &path) {
+	std::string result = path;
+	//trim extra slashes at the begining
+	while (result.find("//") != std::string::npos) {
+		size_t pos = result.find("//");
+		result.erase(pos, 1);
 	}
-
-	std::stringstream buffer;
-	buffer << file.rdbuf();
-	return buffer.str();
+	//trim extra slashes at the end
+	while (result.size() > 1 && result[result.size()-1] == '/') {
+		result.erase(result.size()-1, 1);
+	}
+	_requestParams["Path"].clear();
+	_requestParams["Path"].push_back(result);
+	return (result);
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {
 	std::ifstream file(filePath.c_str());
-	return file.good();
+	return (file.good());
 }

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.hpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/19 16:35:19 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 12:19:02 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@
 
 class HttpResponse {
 public:
-	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache);
+	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache, int status);
 	~HttpResponse();
 	std::string getResponse() const;
 	
@@ -37,7 +37,6 @@ private:
 	// Methods to handle 3 types of responses
 	void handleGET();
 	void handlePOST();
-	// void handlePUT();
 	void handleDELETE();
 	
 	// Cache creation
@@ -56,6 +55,9 @@ private:
 	std::string runCGIScript(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody);
 	void childProcessCGI(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody, int outPipeWrite, int inPipeRead);
 	std::string parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, bool hasBody, const std::string &requestBody);
+	
+	//cache
+	// std::string serveFile(int client_fd, const std::string &filePath);
 	
 	// Prevent copy and initialization without parameters
 	HttpResponse();
