@@ -3,14 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-<<<<<<< Updated upstream
-/*   Updated: 2025/02/21 11:57:55 by skanna           ###   ########.fr       */
-=======
-/*   Updated: 2025/02/21 13:40:38 by pdeson           ###   ########.fr       */
->>>>>>> Stashed changes
+/*   Updated: 2025/02/21 13:47:34 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -376,13 +372,8 @@ void HttpServer::handleClientRead(int fd) {
 				std::clog << it->second[i] << " ";
 			std::clog << std::endl;
 		}
-<<<<<<< Updated upstream
 		std::cout << DEFAULT << std::endl;
 		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache, Client.getStatus());
-=======
-		std::clog << DEFAULT << std::endl;
-		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache);
->>>>>>> Stashed changes
 		
 		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
