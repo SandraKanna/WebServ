@@ -3,20 +3,20 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/19 16:19:54 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 12:49:20 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpResponse.hpp"
 
-HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir, ServerCache &cache)
+HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string &WebsiteDir, ServerCache &cache, int status)
 	: _Config(Config)
 	, _requestParams(requestParams)
 	, _staticPath(WebsiteDir)
-	, _statusCode(200)
+	, _statusCode(status)
 	, _response("")
 	, _cache(cache) {
 	
@@ -30,7 +30,16 @@ HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& request
 		}
 		std::cerr << std::endl;
 	}
-	this->handleRequest();
+	if (status == 200) {
+		this->handleRequest();
+	}
+	else {
+		std::string content = "";
+		if (_statusCode != 301) {
+			content = getErrorPage(_statusCode);
+		}
+		_response = createResponse(content, "text/html", "");
+	}
 }
 
 HttpResponse::~HttpResponse() {}
@@ -105,7 +114,17 @@ std::string compressGzip(const std::string &str) {
 }
 
 std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType, const std::string &filename = "") {
-    std::string finalContent = content;
+    // check if redirection
+	if (_statusCode == 301) {
+        std::string location = _requestParams.at("Path")[0];
+        std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
+        headers += "Location: " + location + "\r\n";
+        headers += "Content-Length: 0\r\n";
+        headers += "Connection: close\r\n\r\n";
+        return (headers);
+    }
+	
+	std::string finalContent = content;
     std::string finalContentType = contentType;
 
     // Check if compression is allowed in the server config
@@ -164,25 +183,14 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 
 void HttpResponse::handleGET() {
 	std::string fullPath = _requestParams.at("Path")[0];
-	// std::cerr << "Debug in GET for " << fullPath << std::endl;
 	if (isCGI(fullPath)) {
         handleCGI("GET");
         return;
     }
 	std::string content;
-	if (fullPath.find("/errorPages/") != std::string::npos) {
-		content = _cache.readFile(fullPath);
-		if (content.empty()) {
-			_statusCode = 404;
-			content = getErrorPage(404);
-		}
-		_response = createResponse(content, "text/html", "");
-		return;
-	}
 
 	if (fileExists(fullPath)) {
 		content = _cache.readFile(fullPath);
-		// std::cerr << "Debug2 Full Path: " << fullPath << std::endl;
 		std::string contentType = tagContentType(fullPath);
 		std::string filename = fullPath.substr(fullPath.find_last_of('/') + 1);
 		
@@ -206,10 +214,10 @@ void HttpResponse::handlePOST() {
         handleCGI("POST");
         return;
     }
+	// else: check si le client a l'autorisation pour uploader (login page)
 	std::string content;
-	content = getErrorPage(500);
-	std::cerr << "Debug in POST: content: " << content << std::endl;
-	_statusCode = 500;
+	content = getErrorPage(418);
+	_statusCode = 418;
 	_response = createResponse(content, "text/html", "");
 }
 
@@ -303,6 +311,7 @@ bool HttpResponse::fileExists(const std::string &filePath) const {
 std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
 		case 200: return "200 OK";
+		case 301: return "301 Moved permanently";
 		case 404: return "404 Not Found";
 		case 500: return "500 Internal Server Error";
 		case 405: return "405 Method Not Allowed";
@@ -319,4 +328,3 @@ bool HttpResponse::isCGI(const std::string &path) {
 	}
 	return (false);
 }
-
