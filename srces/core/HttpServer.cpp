@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/21 11:57:55 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 13:59:14 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,9 @@ HttpServer::HttpServer(const ValidateConfig &Config)
 	: _Config(Config)
 	, _epoll_fd(-1)
 	, _running(false)
-	, _fileCache(ServerCache(10, _Config.getInt("MAX_AGE"))) {
+	, _fileCache(ServerCache(
+		Config.isBool("ENABLE_CACHE") ? Config.getInt("MAX_CACHE_SIZE") : 0,
+		Config.getInt("MAX_AGE"))) {
 	
 	initializeSockets();
 }
@@ -43,7 +45,7 @@ void HttpServer::stop() {
 		}
 	}
 	cleanupSSL();
-	std::cerr << std::endl << YELLOW << "Server is stopped properly" << DEFAULT << std::endl;
+	std::cout << std::endl << YELLOW << "Server is stopped properly" << DEFAULT << std::endl;
 }
 
 
@@ -196,6 +198,11 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 
 void HttpServer::start() {
 	_running = true;
+	// Afficher si le cache est activé ou non
+	if (_Config.isBool("ENABLE_CACHE") && _Config.getInt("MAX_CACHE_SIZE") > 0)
+		std::cout << GREEN << "Cache is enabled" << DEFAULT << std::endl;
+	else
+		std::cout << YELLOW << "Cache is disabled" << DEFAULT << std::endl;
 	// Afficher les ports sur lesquels le serveur est démarré
 	std::cout << GREEN << "Server is started on the port ";
 	for (size_t i = 0; i < _Config.getPorts().size(); ++i) {
@@ -360,23 +367,23 @@ void HttpServer::handleClientRead(int fd) {
 		std::clog << CYAN << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
 		MapString request = Client.getRequest();
 		for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-			std::cout << "Key: " << it->first << " -> ";
+			std::clog << "Key: " << it->first << " -> ";
 			for (size_t i = 0; i < it->second.size(); ++i)
-				std::cerr << it->second[i] << " ";
-			std::cout << std::endl;
+				std::clog << it->second[i] << " ";
+			std::clog << std::endl;
 		}
-		std::cout << DEFAULT << std::endl;
+		std::clog << DEFAULT << std::endl;
 		HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache, Client.getStatus());
 		
-		std::cerr << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
+		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
 		std::string line;
 		int count = 0;
 		while (std::getline(iss, line) && count < 15) {
-			std::cerr << line << std::endl;
+			std::clog << line << std::endl;
 			++count;
 		}
-		std::cerr << "\n[continues...]" << std::endl;
+		std::clog << "\n[continues...]" << std::endl << std::endl;
 
 		queueResponse(fd, response.getResponse());
 		_client_data[fd].read_buffer.clear();

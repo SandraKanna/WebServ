@@ -16,10 +16,8 @@ void HttpResponse::handleCGI(const std::string &method) {
 		if (it != _requestParams.end() && !it->second.empty()) {
 			hasBody = true;
 			requestBody = it->second[0];
-			// std::cerr << RED "Debug in CGI for requestBody " << requestBody << DEFAULT << std::endl;
 		}
-		// else 
-		// 	std::cerr << RED "Debug in CGI: NO  BODY " << DEFAULT << std::endl;
+
 	}
 
 	_response = runCGIScript(scriptPath, method, hasBody, requestBody);

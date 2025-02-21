@@ -23,19 +23,17 @@ class ServerCache
 {
 public:
     ServerCache(size_t maxSize, time_t expirationTime);
+    ~ServerCache();
     
-    // Getters
     bool getCache(const std::string &path, std::vector<char> &data);
+    void storeCache(const std::string &path, const std::vector<char> &data);
     std::string readFile(const std::string &filePath);
     
-    // Setters
-    void storeCache(const std::string &path, const std::vector<char> &data);
-    ~ServerCache();
-
 private:
     std::map<std::string, CacheEntry> _cache;
-    size_t _maxSize; // Taille maximale du cache en nombre de fichiers
-    time_t _expirationTime; // Durée de vie maximale d'un fichier dans le cache
+    const size_t _maxSize; // Taille maximale du cache en nombre de fichiers
+    const time_t _expirationTime; // Durée de vie maximale d'un fichier dans le cache
+    const bool _enabled;
 
     ServerCache();
 };
