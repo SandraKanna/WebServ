@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Style.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/17 15:49:50 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 10:21:04 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include<dirent.h> // manage directory entries
 #include <signal.h> // signal
 #include <ctime> // time
 

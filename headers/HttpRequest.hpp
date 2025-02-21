@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/19 14:45:47 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 10:45:46 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,8 @@ class ClientRequest {
 		void trim(std::string &str) const;
 		void sendTeaPot();
 		bool fileExists(const std::string &filePath) const;
-		
+		std::string normalizePath(const std::string &path) const;
+	
 	public:
 		~ClientRequest();
 		explicit ClientRequest(const std::string& rawRequest, const ValidateConfig &Config);

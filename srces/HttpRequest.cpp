@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/19 16:43:25 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/21 10:56:20 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -100,19 +100,34 @@ void ClientRequest::validatePath() {
 		return;
 	}
 	
-	std::string path = it->second[0];
+	std::string path = normalizePath(it->second[0]);
+	std::cerr << RED "DEbug: in validatepath path: " << path << DEFAULT << std::endl;
 	struct stat buffer;
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
 	std::string fullPath = docRoot + path; 
 	if (stat(fullPath.c_str(), &buffer) == 0) {
+		std::cerr << RED "Debug: path exists" DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
+			std::cerr << RED "Debug: path is a directory" DEFAULT << std::endl;
 			// c'est un repertoire
 			if (path == "/" || path == "/media/" || path == "/media") {
+				std::cerr << RED "Debug: redirection to home" DEFAULT << std::endl;
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(docRoot + "/index.html");
-			}	
+			}
+			else {
+				std::cerr << RED "Debug: path is a directory but....." DEFAULT << std::endl;
+				DIR *dir;
+				dir = opendir(fullPath.c_str());
+				if (!dir) {
+					std::cerr << RED "Debug: not a directory" DEFAULT << std::endl;
+					sendTeaPot();
+					return;
+				}
+			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
+			std::cerr << RED "Debug: path is a file" DEFAULT << std::endl;
 			if (fileExists(fullPath)) {
 				// std::cerr << "Debug: Original path from request: " << path << std::endl;
 				_requestParams["Path"].clear();
@@ -145,6 +160,14 @@ void ClientRequest::trim(std::string &str) const {
 	}
 	size_t end = str.find_last_not_of(" \r\n\t");
 	str = str.substr(start, end - start + 1);
+}
+
+std::string ClientRequest::normalizePath(const std::string  &path) const {
+	std::string normalized = path;
+	while (normalized.length() > 1 && normalized[0] == '/' && normalized[1] == '/') {
+		normalized.erase(0,1);
+	}
+	return (normalized);
 }
 
 void ClientRequest::sendTeaPot() {
