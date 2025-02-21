@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 14:57:28 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 15:58:43 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -312,11 +312,12 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
 		case 200: return "200 OK";
 		case 301: return "301 Moved permanently";
-		case 404: return "404 Not Found";
-		case 500: return "500 Internal Server Error";
-		case 405: return "405 Method Not Allowed";
 		case 401: return "401 Unauthorized";
+		case 403: return "403 Forbidden";
+		case 404: return "404 Not Found";
+		case 405: return "405 Method Not Allowed";
 		case 418: return "418 I'm a Teapot";
+		case 500: return "500 Internal Server Error";
 		default: return "Unknown Status";
 	}
 }
