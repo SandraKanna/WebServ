@@ -2,19 +2,25 @@
 #include "LoadConfig.hpp"
 #include "ValidateConfig.hpp"
 #include "HttpResponse.hpp"
+#include "LogFiles.hpp"
 
 HttpServer* server_ptr = NULL;
+LogFiles* logFiles_ptr = NULL;
 
 void handle_signal(int signal) {
-	// Penser a fermer les dup2 des fichiers de logs
 	if ((signal == SIGINT || signal == SIGQUIT) && server_ptr) {
-		server_ptr->stop();
+		if (logFiles_ptr) {
+			delete logFiles_ptr;
+			logFiles_ptr = NULL;
+		}
+		if (server_ptr)
+			server_ptr->stop();
 	}
 }
 
 int main(int argc, char **argv) {
 	if (argc != 2) {
-		std::cerr << RED << "Usage: " << argv[0] << " <config_file.conf>" << DEFAULT << std::endl;
+		std::cout << RED << "Usage: " << argv[0] << " <config_file.conf>" << DEFAULT << std::endl;
 		return (1);
 	}
 	
@@ -25,6 +31,14 @@ int main(int argc, char **argv) {
 
 		// parse, validate and convert config data to the correct types
 		ValidateConfig config(rawConfig);
+
+		// Create the LogFiles object
+		if (config.isBool("LOG_FILES")) {
+			std::cout << GREEN << "Log files enabled" << DEFAULT << std::endl;
+			logFiles_ptr = new LogFiles(config);
+		}
+		else
+			std::cout << YELLOW << "Log files disabled" << DEFAULT << std::endl;
 
 		// run the server and start browsing the DreamTeam42 website
 		HttpServer server(config);
@@ -38,6 +52,9 @@ int main(int argc, char **argv) {
 		std::cerr << RED << "Error: " << e.what() << DEFAULT << std::endl;
 		return (1);
 	}
-
+	if (logFiles_ptr) {
+		delete logFiles_ptr;
+		logFiles_ptr = NULL;
+	}
 	return (0);
 }

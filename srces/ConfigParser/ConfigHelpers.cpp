@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/17 11:39:13 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 13:34:22 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,7 +44,6 @@ void ValidateConfig::validateRanges() {
 				if (value < 0 || value > INT_MAX) {
 					continue; // Skip invalid values
 				}
-				// std::cerr << "Debug single value pushed: " << token << std::endl;
 				expandedValues.push_back(token);
 				numericValues.push_back(static_cast<int>(value));
 			}

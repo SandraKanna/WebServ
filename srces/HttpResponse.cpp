@@ -6,7 +6,11 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
+<<<<<<< Updated upstream
 /*   Updated: 2025/02/21 12:49:20 by skanna           ###   ########.fr       */
+=======
+/*   Updated: 2025/02/21 13:33:47 by pdeson           ###   ########.fr       */
+>>>>>>> Stashed changes
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,15 +24,15 @@ HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& request
 	, _response("")
 	, _cache(cache) {
 	
-	std::cerr << "Debug in constructor HTTP response:\n";
+	std::clog << "Debug in constructor HTTP response:\n";
 	for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
-		std::cerr << "  " << it->first << ": ";
+		std::clog << "  " << it->first << ": ";
 		for (size_t i = 0; i < it->second.size(); ++i) {
-			std::cerr << it->second[i];
+			std::clog << it->second[i];
 			if (i != it->second.size() - 1)
-				std::cerr << ", ";
+				std::clog << ", ";
 		}
-		std::cerr << std::endl;
+		std::clog << std::endl << std::endl;
 	}
 	if (status == 200) {
 		this->handleRequest();
@@ -216,8 +220,14 @@ void HttpResponse::handlePOST() {
     }
 	// else: check si le client a l'autorisation pour uploader (login page)
 	std::string content;
+<<<<<<< Updated upstream
 	content = getErrorPage(418);
 	_statusCode = 418;
+=======
+	content = getErrorPage(500);
+	std::clog << "Debug in POST: content: " << content << std::endl;
+	_statusCode = 500;
+>>>>>>> Stashed changes
 	_response = createResponse(content, "text/html", "");
 }
 

@@ -1,6 +1,7 @@
 #include "HttpResponse.hpp"
 
 void HttpResponse::handleCGI(const std::string &method) {
+<<<<<<< Updated upstream
 	std::string scriptPath = _requestParams.at("Path")[0];
 	if (!fileExists(scriptPath)) {
 		_statusCode = 404;
@@ -23,6 +24,27 @@ void HttpResponse::handleCGI(const std::string &method) {
 	}
 
 	_response = runCGIScript(scriptPath, method, hasBody, requestBody);
+=======
+    std::string scriptPath = _requestParams.at("Path")[0];
+    if (!fileExists(scriptPath)) {
+        _statusCode = 404;
+        std::string content = getErrorPage(404);
+        _response = createResponse(content, "text/html", "");
+        return;
+    }
+
+    bool hasBody = false;
+    std::string requestBody = "";
+    if (method == "POST") {
+        MapString::iterator it = _requestParams.find("Body");
+        if (it != _requestParams.end() && !it->second.empty()) {
+            hasBody = true;
+            requestBody = it->second[0];
+        }
+    }
+
+    _response = runCGIScript(scriptPath, method, hasBody, requestBody);
+>>>>>>> Stashed changes
 }
 
 std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody) {

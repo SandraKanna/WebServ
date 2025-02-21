@@ -1,0 +1,14 @@
+Script started on 2025-02-21 13:04:15+01:00 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="146" LINES="35"]
+DirPath: ./LogFiles
+[32mCache is enabled[39m
+[32mServer is started on the port 8080 8081 8082 8083 [39m
+[32m	and on the SSL port 8440 8441 8442 8443 [39m
+Key: Accept -> 
+Key: Host -> 
+Key: Method -> 
+Key: Path -> 
+Key: User-Agent -> 
+Key: Version -> 
+[39m
+^C
+Script done on 2025-02-21 13:05:59+01:00 [COMMAND_EXIT_CODE="139"]
