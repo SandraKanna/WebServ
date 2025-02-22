@@ -8,12 +8,6 @@ def main():
     form = cgi.FieldStorage()
     firstname = form.getvalue("firstname", "Guest")
 
-    # get data for customized response
-    query_string   = os.environ.get("QUERY_STRING", "")
-    path_info      = os.environ.get("PATH_INFO", "")
-    http_accept    = os.environ.get("HTTP_ACCEPT", "")
-    content_length = os.environ.get("CONTENT_LENGTH", "0")
-
     print("This is a personalized message")
     print()
 

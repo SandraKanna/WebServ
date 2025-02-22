@@ -31,6 +31,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 	}
 
 	if (pipe(outPipe) == -1) {
+		std::cerr << RED "pipe failed" << DEFAULT << std::endl;
 		_statusCode = 500;
 		content = getErrorPage(500);
 		return (createResponse(content, "text/html", ""));
@@ -49,6 +50,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 
 	pid_t pid = fork();
 	if (pid == -1) {
+		std::cerr << RED "fork failed" << DEFAULT << std::endl;
 		if (hasBody) {
 			close(inPipe[0]);
 			close(inPipe[1]);
@@ -66,7 +68,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 		if (hasBody) {
 			close(inPipe[1]);
 		}
-		childProcessCGI(scriptPath, method, hasBody, requestBody, outPipe[1], (hasBody ? inPipe[0] : -1));
+		childProcessCGI(scriptPath, method, requestBody, outPipe[1], (hasBody ? inPipe[0] : -1));
 		exit(1);
 	} else {
 		// parent
@@ -74,41 +76,44 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 			close(inPipe[0]);
 		}
 		close(outPipe[1]);
-		return (parentProcessCGI(pid, outPipe[0], (hasBody ? inPipe[1] : -1), hasBody, requestBody));
+		return (parentProcessCGI(pid, outPipe[0], (hasBody ? inPipe[1] : -1), requestBody));
 	}
 }
 
-void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody, int outPipeWrite, int inPipeRead) {
+void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::string &method, const std::string &requestBody, int outPipeWrite, int inPipeRead) {
 	dup2(outPipeWrite, STDOUT_FILENO);
 	close(outPipeWrite);
 
-	if (hasBody && inPipeRead != -1) {
+	if (inPipeRead != -1) {
 		dup2(inPipeRead, STDIN_FILENO);
 		close(inPipeRead);
+
+		std::ostringstream oss;
+		oss << requestBody.size();
+		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
+		std::clog << CYAN "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
 	setenv("REQUEST_METHOD", method.c_str(), 1);
 	MapString::iterator it = _requestParams.find("Query-String");
 	if (it != _requestParams.end()) {
 		setenv("QUERY_STRING", it->second[0].c_str(), 1);
-	}
-
-	if (hasBody) {
-		std::ostringstream oss;
-		oss << requestBody.size();
-		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
+		std::clog << "Query-String passed to CGI: " << it->second[0] << std::endl;
 	}
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
     	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
+		std::clog << CYAN "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
 	
 	if (fileExtension == "py") {
+		std::clog << CYAN "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
+		std::clog << CYAN "executing PHP script" << DEFAULT << std::endl;
 		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
@@ -116,14 +121,12 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		exit(1);
 	}
 	
-	// use execl to execute any kind of script
-	execl(scriptPath.c_str(), scriptPath.c_str(), (char *)NULL);
 	perror("execl failed");
 	exit(1);
 }
 
-std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, bool hasBody, const std::string &requestBody) {
-	if (hasBody && inPipeWrite != -1) {
+std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, const std::string &requestBody) {
+	if (inPipeWrite != -1) {
 		size_t totalWritten = 0;
 		while (totalWritten < requestBody.size()) {
 			ssize_t written = write(inPipeWrite, requestBody.c_str() + totalWritten, requestBody.size() - totalWritten);
@@ -135,11 +138,20 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	}
 
 	std::string cgiOutput;
-	char buffer[4096];
+	std::vector<char> buffer(_Config.getInt("CGI_BUFFER_SIZE"));
+ 	int maxOutputSize = _Config.getInt("MAX_CGI_OUTPUT_SIZE");
+
 	ssize_t bytesRead;
-	while ((bytesRead = read(outPipeRead, buffer, sizeof(buffer))) > 0) {
-		cgiOutput.append(buffer, bytesRead);
-	}
+    while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
+        cgiOutput.append(buffer.data(), bytesRead);
+        if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
+            _statusCode = 500;
+            std::string error = getErrorPage(500);
+            close(outPipeRead);
+			std::cerr << RED "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << DEFAULT << std::endl;
+            return (createResponse(error, "text/html", ""));
+        }
+    }
 	close(outPipeRead);
 
 	int status;
@@ -147,6 +159,7 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
 		std::string error = getErrorPage(500);
 		_statusCode = 500;
+		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
 	return (createResponse(cgiOutput, "text/html", ""));

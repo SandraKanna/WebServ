@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 14:57:28 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/21 19:38:18 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,17 +19,7 @@ HttpResponse::HttpResponse(const ValidateConfig Config, const MapString& request
 	, _statusCode(status)
 	, _response("")
 	, _cache(cache) {
-	
-	std::clog << "Debug in constructor HTTP response:\n";
-	for (MapString::const_iterator it = requestParams.begin(); it != requestParams.end(); ++it) {
-		std::clog << "  " << it->first << ": ";
-		for (size_t i = 0; i < it->second.size(); ++i) {
-			std::clog << it->second[i];
-			if (i != it->second.size() - 1)
-				std::clog << ", ";
-		}
-		std::clog << std::endl << std::endl;
-	}
+
 	if (status == 200) {
 		this->handleRequest();
 	}
@@ -84,7 +74,7 @@ std::string compressGzip(const std::string &str) {
 	zs.avail_in = static_cast<uInt>(str.size());
 	
 	int ret;
-	char outbuffer[32768];
+	char outbuffer[32768]; // 32KB standard buffer size for compression
 	std::string outstring;
 	
 	// compresser les blocs de donnees
@@ -117,7 +107,7 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     // check if redirection
 	if (_statusCode == 301) {
         std::string location = _requestParams.at("Path")[0];
-        std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
+        std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
         headers += "Location: " + location + "\r\n";
         headers += "Content-Length: 0\r\n";
         headers += "Connection: close\r\n\r\n";
@@ -174,7 +164,12 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     }
 
     headers += "Content-Length: " + std::string(length) + "\r\n";
-    headers += "Connection: keep-alive\r\n\r\n";
+	
+	if (_requestParams.at("Method")[0] == "POST") {
+		headers += "Connection: close\r\n\r\n";
+	} else {
+   		headers += "Connection: keep-alive\r\n\r\n";
+	}
 
     return (headers + finalContent);
 }
@@ -266,6 +261,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 		default:
 			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
 			if (content.empty()) {
+				std::cerr << RED "DEBUG: unkwon error" << DEFAULT << std::endl;
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
 	}
@@ -312,17 +308,18 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
 		case 200: return "200 OK";
 		case 301: return "301 Moved permanently";
-		case 404: return "404 Not Found";
-		case 500: return "500 Internal Server Error";
-		case 405: return "405 Method Not Allowed";
 		case 401: return "401 Unauthorized";
+		case 403: return "403 Forbidden";
+		case 404: return "404 Not Found";
+		case 405: return "405 Method Not Allowed";
 		case 418: return "418 I'm a Teapot";
+		case 500: return "500 Internal Server Error";
 		default: return "Unknown Status";
 	}
 }
 
 bool HttpResponse::isCGI(const std::string &path) {
-	std::string cgi = "/cgi-bin/";
+	std::string cgi = _Config.getString("CGI_BIN");
 	if (path.find(cgi) != std::string::npos) {
 		return (true);
 	}
