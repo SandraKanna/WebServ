@@ -2,7 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['username'])) {
-    header("HTTP/1.1 302 Found");
+    header("HTTP/1.1 301 Found");
     header("Location: /login.html");
     exit;
 }

@@ -6,13 +6,14 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/21 14:56:53 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/24 15:24:23 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HttpRequest.hpp"
 
 ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig &Config) : _Config(Config), _status(200) {
+	
 	std::istringstream stream(rawRequest);
 	std::string line;
 
@@ -29,7 +30,7 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 	while (std::getline(stream, line) && line != "\r") {
 		trim(line);
 		if (line.empty())
-			continue;
+		continue;
 		
 		size_t delimiterPos = line.find(":");
 		if (delimiterPos != std::string::npos) {
@@ -77,8 +78,8 @@ int ClientRequest::getStatus() const {
 
 void ClientRequest::parseRequest() {
 	validateVersion();
-	validatePath();
 	validateAgent();
+	validatePath();
 }
 
 void ClientRequest::validateVersion() {
@@ -87,10 +88,10 @@ void ClientRequest::validateVersion() {
 		_status = 418;
 		return;
 	}
-
+	
 	const	std::string validVersionsArr[] = {"HTTP/1.0", "HTTP/1.1", "HTTP/2.0"};
 	std::vector<std::string> validVersions(validVersionsArr, validVersionsArr + sizeof(validVersionsArr) / sizeof(validVersionsArr[0]));
-
+	
 	if (std::find(validVersions.begin(), validVersions.end(), it->second[0]) == validVersions.end()) {
 		_status = 418;
 	}
@@ -102,13 +103,15 @@ void ClientRequest::validatePath() {
 		_status = 404;
 		return;
 	}
-	
 	std::string original = it->second[0];
 	std::string normalized = normalizePath(original);
+
 	if (normalized != original) {
 		_status = 301;
 		_requestParams["Path"].clear();
 		_requestParams["Path"].push_back(normalized);
+		_requestParams["Location"].clear();
+		_requestParams["Location"].push_back(normalized);
 		return;
 	}
 	
@@ -118,16 +121,30 @@ void ClientRequest::validatePath() {
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		if (S_ISDIR(buffer.st_mode)) {
 			// c'est un repertoire
-			if (normalized == "/" || normalized == "/media/" || normalized == "/media") {
+			if (normalized == "/" || normalized == "/medias/" || normalized == "/medias") {
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(docRoot + "/index.html");
 			}
 			else {
+				std::cout << RED "\tESDFGHJHGFHJGFH" << DEFAULT << std::endl;
 				_status = 405;
 			}
 		} else if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
-			if (fileExists(fullPath)) {
+			if (original.find("team.html") != std::string::npos && fileExists(fullPath)) {
+				// Verifier la presence du cookie de session
+				MapString::iterator cookieIt = _requestParams.find("Cookie");
+				if (cookieIt == _requestParams.end() || cookieIt->second.empty() || cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
+					_status = 301;
+					_requestParams["Path"].clear();
+					_requestParams["Path"].push_back("/login.html");
+					return;
+				} else {
+					_requestParams["Path"].clear();
+					_requestParams["Path"].push_back("/team.html");
+				}
+			}
+			else if (fileExists(fullPath)) {
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(fullPath);
 			}
