@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/23 02:16:57 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/24 16:02:01 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,6 +57,17 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
 		_requestParams["Body"].push_back(body);
 	}
+
+	std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
+	MapString request = _requestParams;
+	for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
+		std::clog << "Key: " << it->first << " -> ";
+		for (size_t i = 0; i < it->second.size(); ++i)
+			std::clog << it->second[i] << " ";
+		std::clog << std::endl;
+	}
+	std::clog << DEFAULT << std::endl;
+		
 	parseRequest();
 }
 
@@ -76,9 +87,9 @@ int ClientRequest::getStatus() const {
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
-	validateVersion();
 	validatePath();
 	validateAgent();
+	validateVersion();
 }
 
 void ClientRequest::validateVersion() {
@@ -112,15 +123,17 @@ void ClientRequest::validatePath() {
 	std::string normalized = normalizePath(original);
 	std::clog << YELLOW "normalized path: " << normalized << DEFAULT << std::endl;
 	if (normalized != original) {
+		_status = 301;
 		_requestParams["Path"].clear();
-		if (normalized == "/") {
-			_status = 301;
-			_requestParams["Path"].push_back("/index.html");
-			std::clog << YELLOW "Redirection to: " << _requestParams["Path"][0] << DEFAULT << std::endl;
-		}
+		_requestParams["Path"].push_back(normalized);
+		_requestParams["Location"].clear();
+		_requestParams["Location"].push_back(normalized);
 		
+		std::clog << RED "Redirection to: " << _requestParams["Location"][0] << DEFAULT << std::endl;
+		std::clog << "Current path " << _requestParams["Path"][0] << std::endl;
+
 		return;
-	}	
+	}
 	
 	struct stat buffer;
 	std::string fullPath = docRoot + normalized; 
@@ -174,36 +187,23 @@ void ClientRequest::trim(std::string &str) const {
 	str = str.substr(start, end - start + 1);
 }
 
+
 std::string ClientRequest::normalizePath(const std::string &path) {
-    std::string result;
-    bool lastWasSlash = false;
-
-    // Eliminar barras dobles "//" del path
-    for (size_t i = 0; i < path.size(); ++i) {
-        char c = path[i];
-        if (c == '/') {
-            if (!lastWasSlash) {
-                result += c; // Añade un solo slash
-                lastWasSlash = true;
-            }
-        } else {
-            result += c;
-            lastWasSlash = false;
-        }
-    }
-
-    // Eliminar barra final si no es raíz "/"
-    if (result.size() > 1 && result[result.size() - 1] == '/') {
-        result.erase(result.size() - 1);
-    }
-
-    // Si la ruta queda vacía, establece "/"
-    if (result.empty()) {
-        result = "/";
-    }
-
-    std::clog << YELLOW "Normalized path: " << result << DEFAULT << std::endl;
-    return result;
+	std::string result = path;
+	//trim extra slashes at the begining
+	while (result.find("//") != std::string::npos) {
+		size_t pos = result.find("//");
+		result.erase(pos, 1);
+	}
+	//trim extra slashes at the end
+	while (result.size() > 1 && result[result.size()-1] == '/') {
+		result.erase(result.size()-1, 1);
+	}
+	if (result.empty() || result == "/") {
+		result.clear();
+		result = "/index.html";
+	}	
+	return (result);
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {

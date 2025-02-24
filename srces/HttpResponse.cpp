@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/23 01:52:03 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/24 14:28:19 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,7 +99,6 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 	DIR* dir;
 	struct dirent* ent;
 	bool hasFiles = false;
-	// _statusCode = 302;
 	if ((dir = opendir(mediaDir.c_str())) != NULL) {
 		std::cerr << "DEBUG: Is a directory" << std::endl;
 		while ((ent = readdir(dir)) != NULL) {
@@ -141,15 +140,9 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType, const std::string &filename = "") {
     // check if redirection
 	if (_statusCode == 301) {
-        std::string location = _requestParams.at("Path")[0];
-		if (location.substr(0, 2) != "./") {
-			location = "." + location;
-		}
-	
-		std::clog << RED "Debug: new location with './': " << location << DEFAULT << std::endl;
-	
+        std::string location = _requestParams.at("Location")[0];
 		std::clog << RED "Debug: new location: " << location << DEFAULT << std::endl;
-        std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
+		std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
         headers += "Location: " + location + "\r\n";
         headers += "Content-Length: 0\r\n";
         headers += "Connection: close\r\n\r\n";
@@ -159,9 +152,6 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 	std::string finalContent = content;
     std::string finalContentType = contentType;
 
-    // Check if compression is allowed in the server config
-    bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
-	std::cerr <<  "...creating response..." << std::endl;
     // Check if client accepts compression
     std::string acceptEncoding = "";
     if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
@@ -177,6 +167,10 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
             break;
         }
     }
+
+	// Check if compression is allowed in the server config
+    bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
+	
     // No compress images or binary files
     bool isBinaryFile = (contentType.find("image/") != std::string::npos ||
                          contentType.find("video/") != std::string::npos ||
@@ -185,7 +179,6 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
         finalContent = compressGzip(content);
     }
-	// std::cerr <<  "...passed compressing part.." << std::endl;
     char length[32];
     sprintf(length, "%lu", finalContent.length());
 	
@@ -222,8 +215,16 @@ void HttpResponse::handleGET() {
         handleCGI("GET");
         return;
     }
+
 	std::clog << BLUE "DEBUG current status in GET: " << _statusCode << " |  path: " << path << DEFAULT << std::endl;
 	std::string content;
+	
+	if (_statusCode != 200 && _statusCode != 301) {
+		content = getErrorPage(_statusCode);
+		_response = createResponse(content, "text/html", "");
+		 return;
+	}
+	
 	if (path == "/medias") {
 	// if (_statusCode == 302) {
 		if (!_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
@@ -332,6 +333,8 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 			break;
 		case 405:
 			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
+			std::clog << CYAN "DEBUG: 405 path: " << _staticPath + _Config.getString("ERROR_PAGES_405") << DEFAULT << std::endl;
+			
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
