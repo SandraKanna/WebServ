@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Style.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 11:22:38 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/21 10:21:04 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/24 21:03:19 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,7 @@
 #include<dirent.h> // manage directory entries
 #include <signal.h> // signal
 #include <ctime> // time
+#include <dirent.h>
 
 //errors
 #include <stdexcept>

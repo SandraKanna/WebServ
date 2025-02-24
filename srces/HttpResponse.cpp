@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/24 14:28:19 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/24 22:16:28 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,59 +95,74 @@ std::string compressGzip(const std::string &str) {
 }
 
 std::string HttpResponse::generateListPage(const std::string& mediaDir) {
-	std::string html = "<html><body><h1>Media Files</h1><ul>";
-	DIR* dir;
-	struct dirent* ent;
-	bool hasFiles = false;
-	if ((dir = opendir(mediaDir.c_str())) != NULL) {
-		std::cerr << "DEBUG: Is a directory" << std::endl;
-		while ((ent = readdir(dir)) != NULL) {
-			if (ent->d_type == DT_REG) {
-				hasFiles = true;
-				html += "<li>" + std::string(ent->d_name) +
-					" <button onclick=\"deleteFile('" + std::string(ent->d_name) + "')\">Delete</button></li>";
-			}
-		}
-		closedir(dir);
-	} else {
-		_statusCode = 500;
-		std::cerr << RED "Unable to open media directory: " << mediaDir << DEFAULT << std::endl;
-		return(getErrorPage(_statusCode));
-	}
-
-	if (!hasFiles) {
-		_statusCode = 204;
-		std::clog << YELLOW "Media folder opened but no files uploaded yet" << DEFAULT << std::endl;
-		html += "<li>No media uploaded yet.</li>";
-	}
+    std::ostringstream html;
+	html << "<!DOCTYPE html><html lang=\"en\"><head>"
+			<< "<meta charset=\"UTF-8\"><title>Media Files</title>"
+			<< "<link rel=\"stylesheet\" href=\"/style.css\"></head><body>"
+			<< "<nav><a href=\"/index.html\">Home</a></nav>"
+			<< "<div class=\"container\">";
+	
+	html << "<h1>Media Files</h1><ul>";
+    
+    DIR* dir = opendir(mediaDir.c_str());
+    struct dirent* ent;
+    bool hasFiles = false;
+    if (dir != NULL) {
+        std::clog << "DEBUG: Is a directory" << std::endl;
+        while ((ent = readdir(dir)) != NULL) {
+            if (ent->d_type == DT_REG) {
+                hasFiles = true;
+                html << "<li>" << ent->d_name
+                     << " <button onclick=\"deleteFile('" << ent->d_name << "')\">Delete</button></li>";
+            }
+        }
+        closedir(dir);
+    } else {
+        _statusCode = 500;
+        std::cerr << "Unable to open media directory: " << mediaDir << std::endl;
+        return getErrorPage(_statusCode);
+    }
+    
+    if (!hasFiles) {
+        _statusCode = 204;
+        std::clog << "Media folder opened but no files uploaded yet" << std::endl;
+        html << "<li>No media uploaded yet.</li>";
+    }
+    
 	// Reponse in JavaScript : fetch() allows to delete a ressource and show the result without reloading the page
-	html += "</ul><script>function deleteFile(filename) {\n";
-	html += "  const encodedFilename = encodeURIComponent(filename);\n";
-	html += "  const url = '/medias/' + encodedFilename;\n";
-	html += "  console.log('Deleting:', url);\n";
-	html += "  fetch(url, { method: 'DELETE' })\n";
-	html += "    .then(response => response.json())\n";
-	html += "    .then(data => {\n";
-	html += "      if (data.error) { alert(data.error); } else { location.reload(); }\n";
-	html += "    })\n";
-	html += "    .catch(error => alert('Error: ' + error));\n";
-	html += "}</script></body></html>";
-
+	html << "</ul><script>function deleteFile(filename) {\n"
+			<< "  const encodedFilename = encodeURIComponent(filename);\n"
+			<< "  const url = '/medias/' + encodedFilename;\n"
+			<< "  console.log('Deleting:', url);\n"
+			<< "  fetch(url, { method: 'DELETE' })\n"
+			<< "    .then(response => response.json())\n"
+			<< "    .then(data => {\n"
+			<< "      if (data.error) { alert(data.error); } else { location.reload(); }\n"
+			<< "    })\n"
+			<< "    .catch(error => alert('Error: ' + error));\n"
+			<< "}</script></body></html>";
+    
 	std::clog << GREEN "Directory listing content successfully created" DEFAULT << std::endl;
-	return html;
+	return (html.str());
 }
+
 
 std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType, const std::string &filename = "") {
     // check if redirection
 	if (_statusCode == 301) {
-        std::string location = _requestParams.at("Location")[0];
-		std::clog << RED "Debug: new location: " << location << DEFAULT << std::endl;
+		std::string location = _requestParams.at("Location")[0];
+		
+		// use http protocol and host to avoid abiguous interpretations by the browser
+		std::string host = _requestParams.at("Host")[0];
+		std::string absoluteLocation = "http://" + host + location;
+		
+		std::clog << BLUE "Debug: new location: " << absoluteLocation << DEFAULT << std::endl;
 		std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
-        headers += "Location: " + location + "\r\n";
-        headers += "Content-Length: 0\r\n";
-        headers += "Connection: close\r\n\r\n";
-        return (headers);
-    }
+		headers += "Location: " + absoluteLocation + "\r\n";
+		headers += "Content-Length: 0\r\n";
+		headers += "Connection: close\r\n\r\n";
+		return headers;
+	}
 	
 	std::string finalContent = content;
     std::string finalContentType = contentType;
@@ -210,20 +225,20 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 // ==================== HANDLE REQUEST: GET, POST, DELETE, PUT ==================== //
 
 void HttpResponse::handleGET() {
-	std::string path = _requestParams.at("Path")[0];
-	if (isCGI(path)) {
-        handleCGI("GET");
-        return;
-    }
-
-	std::clog << BLUE "DEBUG current status in GET: " << _statusCode << " |  path: " << path << DEFAULT << std::endl;
 	std::string content;
-	
 	if (_statusCode != 200 && _statusCode != 301) {
 		content = getErrorPage(_statusCode);
 		_response = createResponse(content, "text/html", "");
 		 return;
 	}
+	
+	std::string path = _requestParams.at("Path")[0];
+	std::clog << BLUE "DEBUG current status in GET: " << _statusCode << " |  path: " << path << DEFAULT << std::endl;
+
+	if (isCGI(path)) {
+        handleCGI("GET");
+        return;
+    }
 	
 	if (path == "/medias") {
 	// if (_statusCode == 302) {
@@ -235,7 +250,6 @@ void HttpResponse::handleGET() {
 		}
 		else {
 			std::clog << BLUE "calling listing with status : " << _statusCode << DEFAULT << std::endl;
-			// content = generateListPage(_staticPath + _Config.getString("MEDIA_DIR"));
 			std::cerr << YELLOW "DEBUG: generating list from: " << _staticPath + "/medias/" << DEFAULT << std::endl;
 			content = generateListPage(_staticPath + "/medias");
 			std::cerr << YELLOW "DEBUG: creating response for listing"  << DEFAULT << std::endl;
@@ -280,7 +294,6 @@ void HttpResponse::handleDELETE() {
 	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
 
 	std::string path = _requestParams.at("Path")[0];
-	// std::string mediaDir = _Config.getString("MEDIA_DIR");
 	std::string content;
 	std::clog << BLUE "DELETE path: " << path << DEFAULT << std::endl;
 	if (path.find("medias") == std::string::npos) {
@@ -314,7 +327,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 	std::string content;
 	switch (statusCode) {
 		case 401:
-			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_401_1"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_401"));
 			if (content.empty()) {
 				content = "<html><body><h1>401 Authentication required</h1></body></html>";
 			}
@@ -340,7 +353,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 			}
 			break;
 		case 418:
-			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_1"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418"));
 			if (content.empty()) {
 				content = "<html><body><h1>418 I'm a Teapot!</h1></body></html>";
 			}
@@ -352,7 +365,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 			}
 			break;
 		default:
-			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418_2"));
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418"));
 			if (content.empty()) {
 				std::cerr << RED "DEBUG: unkwon error" << DEFAULT << std::endl;
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";

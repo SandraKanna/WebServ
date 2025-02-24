@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/22 20:31:24 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/24 19:49:44 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -373,7 +373,6 @@ void HttpServer::handleClientRead(int fd) {
 			std::clog << std::endl;
 		}
 		std::clog << DEFAULT << std::endl;
-		// HttpResponse response(_Config, request, _Config.getString("DOCUMENT_ROOT"), _fileCache, Client.getStatus());
 		HttpResponse response(_Config, request, _fileCache, Client.getStatus());
 		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
 		std::istringstream iss(response.getResponse());
