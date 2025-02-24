@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/24 22:16:28 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/24 22:29:49 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -412,9 +412,8 @@ bool HttpResponse::fileExists(const std::string &filePath) const {
 
 std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
-		// case 200: return "200 OK";
 		case 301: return "301 Moved permanently";
-		case 302: return "302 Moved temporarily";
+		// case 302: return "302 Moved temporarily";
 		case 401: return "401 Unauthorized";
 		case 403: return "403 Forbidden";
 		case 404: return "404 Not Found";
