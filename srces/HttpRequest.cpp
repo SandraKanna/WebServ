@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/24 20:50:00 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/25 10:39:27 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -88,8 +88,25 @@ int ClientRequest::getStatus() const {
 
 void ClientRequest::parseRequest() {
 	validateAgent();
-	validateVersion();
-	validatePath();
+	if (_status == 200)
+		validateVersion();
+	if (_status == 200)
+		validatePath();
+}
+
+void ClientRequest::validateAgent() {
+	MapString::iterator it = _requestParams.find("User-Agent");
+	if (it != _requestParams.end()) {
+		const std::string userAgent = it->second[0];
+		if (userAgent.find("Mozilla") == std::string::npos && \
+			userAgent.find("curl") == std::string::npos) {
+			_status = 418;
+			std::clog << YELLOW "User-Agent not supported! Take some tea and try again!" << DEFAULT << std::endl;
+		}
+	} else {
+		_status = 418;
+		std::clog << YELLOW "User-Agent not found! Take some tea and try again!" << DEFAULT << std::endl;
+	}
 }
 
 void ClientRequest::validateVersion() {
@@ -120,6 +137,31 @@ void ClientRequest::validatePath() {
 	
 	std::string original = it->second[0];
 	std::string normalized = normalizePath(original);
+
+	struct stat buffer;
+	std::string fullPath = docRoot + normalized;
+	if (stat(fullPath.c_str(), &buffer) == 0) {
+		std::cerr << BLUE "path exists" << DEFAULT << std::endl;
+		if (S_ISDIR(buffer.st_mode)) {
+			// c'est un repertoire
+			if (normalized == "/medias" && _Config.isBool("ENABLE_DIRECTORY_LISTING")) {
+				_status = 200;
+				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
+				return ;
+			}
+			if (normalized == "/medias" && !_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
+				_status = 418;
+				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
+				return ;
+			}
+			else {
+				_status = 405;
+				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
+				return;
+			}
+		}
+	}
+	
 	if (normalized != original) {
 		_status = 301;
 		_requestParams["Path"].clear();
@@ -131,18 +173,9 @@ void ClientRequest::validatePath() {
 		std::clog << YELLOW "301: Updated path: " << _requestParams["Path"][0] << DEFAULT << std::endl;
 		return;
 	}
-	
-	struct stat buffer;
-	std::string fullPath = docRoot + normalized; 
+
 	if (stat(fullPath.c_str(), &buffer) == 0) {
-		if (S_ISDIR(buffer.st_mode)) {
-			// c'est un repertoire
-			if (normalized != "/medias/" && normalized != "/medias") {
-				_status = 405;
-				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
-			}
-		}
-		else if (S_ISREG(buffer.st_mode)) {
+		if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
 			if (fileExists(fullPath)) {
 				_requestParams["Path"].clear();
@@ -153,21 +186,6 @@ void ClientRequest::validatePath() {
 				std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
 			}
 		}
-	}
-}
-
-void ClientRequest::validateAgent() {
-	MapString::iterator it = _requestParams.find("User-Agent");
-	if (it != _requestParams.end()) {
-		const std::string userAgent = it->second[0];
-		if (userAgent.find("Mozilla") == std::string::npos && \
-			userAgent.find("curl") == std::string::npos) {
-			_status = 418;
-			std::clog << YELLOW "User-Agent not supported! Take some tea and try again!" << DEFAULT << std::endl;
-		}
-	} else {
-		_status = 418;
-		std::clog << YELLOW "User-Agent not found! Take some tea and try again!" << DEFAULT << std::endl;
 	}
 }
 
