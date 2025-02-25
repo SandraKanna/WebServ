@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/21 14:56:53 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/25 10:39:27 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,6 +57,17 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
 		_requestParams["Body"].push_back(body);
 	}
+
+	// std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
+	// MapString request = _requestParams;
+	// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
+	// 	std::clog << "Key: " << it->first << " -> ";
+	// 	for (size_t i = 0; i < it->second.size(); ++i)
+	// 		std::clog << it->second[i] << " ";
+	// 	std::clog << std::endl;
+	// }
+	// std::clog << DEFAULT << std::endl;
+		
 	parseRequest();
 }
 
@@ -76,15 +87,33 @@ int ClientRequest::getStatus() const {
 // -------------------------- PARSE ------------------------------ //
 
 void ClientRequest::parseRequest() {
-	validateVersion();
-	validatePath();
 	validateAgent();
+	if (_status == 200)
+		validateVersion();
+	if (_status == 200)
+		validatePath();
+}
+
+void ClientRequest::validateAgent() {
+	MapString::iterator it = _requestParams.find("User-Agent");
+	if (it != _requestParams.end()) {
+		const std::string userAgent = it->second[0];
+		if (userAgent.find("Mozilla") == std::string::npos && \
+			userAgent.find("curl") == std::string::npos) {
+			_status = 418;
+			std::clog << YELLOW "User-Agent not supported! Take some tea and try again!" << DEFAULT << std::endl;
+		}
+	} else {
+		_status = 418;
+		std::clog << YELLOW "User-Agent not found! Take some tea and try again!" << DEFAULT << std::endl;
+	}
 }
 
 void ClientRequest::validateVersion() {
 	MapString::const_iterator it = _requestParams.find("Version");
 	if (it == _requestParams.end() || it->second.empty()) {
 		_status = 418;
+		std::clog << YELLOW "HTTP version not specified! Take some tea!" << DEFAULT << std::endl;
 		return;
 	}
 
@@ -93,59 +122,70 @@ void ClientRequest::validateVersion() {
 
 	if (std::find(validVersions.begin(), validVersions.end(), it->second[0]) == validVersions.end()) {
 		_status = 418;
+		std::clog << YELLOW "HTTP version not supported! Take some tea!" << DEFAULT << std::endl;
 	}
 }
 
 void ClientRequest::validatePath() {
+	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
 	MapString::iterator it = _requestParams.find("Path");
 	if (it == _requestParams.end() || it->second.empty()) {
 		_status = 404;
+		std::cerr << RED "Error: no path in the request" << DEFAULT << std::endl;
 		return;
 	}
 	
 	std::string original = it->second[0];
 	std::string normalized = normalizePath(original);
-	if (normalized != original) {
-		_status = 301;
-		_requestParams["Path"].clear();
-		_requestParams["Path"].push_back(normalized);
-		return;
-	}
-	
+
 	struct stat buffer;
-	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
-	std::string fullPath = docRoot + normalized; 
+	std::string fullPath = docRoot + normalized;
 	if (stat(fullPath.c_str(), &buffer) == 0) {
+		std::cerr << BLUE "path exists" << DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
 			// c'est un repertoire
-			if (normalized == "/" || normalized == "/media/" || normalized == "/media") {
-				_requestParams["Path"].clear();
-				_requestParams["Path"].push_back(docRoot + "/index.html");
+			if (normalized == "/medias" && _Config.isBool("ENABLE_DIRECTORY_LISTING")) {
+				_status = 200;
+				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
+				return ;
+			}
+			if (normalized == "/medias" && !_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
+				_status = 418;
+				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
+				return ;
 			}
 			else {
 				_status = 405;
+				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
+				return;
 			}
-		} else if (S_ISREG(buffer.st_mode)) {
+		}
+	}
+	
+	if (normalized != original) {
+		_status = 301;
+		_requestParams["Path"].clear();
+		_requestParams["Path"].push_back(docRoot + normalized);
+		_requestParams["Location"].clear();
+		_requestParams["Location"].push_back(normalized);
+		
+		std::clog << YELLOW "301: Updated Location: " << _requestParams["Location"][0] << DEFAULT << std::endl;
+		std::clog << YELLOW "301: Updated path: " << _requestParams["Path"][0] << DEFAULT << std::endl;
+		return;
+	}
+
+	if (stat(fullPath.c_str(), &buffer) == 0) {
+		if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
 			if (fileExists(fullPath)) {
 				_requestParams["Path"].clear();
 				_requestParams["Path"].push_back(fullPath);
 			}
+			else {
+				_status = 404;
+				std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
+			}
 		}
-	}
-}
-
-void ClientRequest::validateAgent() {
-	MapString::iterator it = _requestParams.find("User-Agent");
-	if (it != _requestParams.end()) {
-		const std::string userAgent = it->second[0];
-		if (userAgent.find("Mozilla") == std::string::npos && \
-			userAgent.find("curl") == std::string::npos && \
-			userAgent.find("Go-http-client") == std::string::npos) {
-			_status = 418;
-		}
-	} else {
-		_status = 418;
 	}
 }
 
@@ -163,22 +203,31 @@ void ClientRequest::trim(std::string &str) const {
 }
 
 std::string ClientRequest::normalizePath(const std::string &path) {
-	std::string result = path;
-	//trim extra slashes at the begining
-	while (result.find("//") != std::string::npos) {
-		size_t pos = result.find("//");
-		result.erase(pos, 1);
-	}
-	//trim extra slashes at the end
-	while (result.size() > 1 && result[result.size()-1] == '/') {
-		result.erase(result.size()-1, 1);
-	}
-	_requestParams["Path"].clear();
-	_requestParams["Path"].push_back(result);
-	return (result);
+    std::string result;
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        // Stop at the first double slash
+        if (i > 0 && path[i] == '/' && path[i-1] == '/') {
+            break;
+        }
+        // only accept alphanumeric characters after a slash (file/folder name expected)
+        if (path[i] == '/' && (i + 1 < path.size()) && \
+			!std::isalnum(static_cast<unsigned char>(path[i+1]))) {
+            break;
+        }
+        result.push_back(path[i]);
+    }
+    // trim lasrt "/" if not root
+    if (result.size() > 1 && result[result.size()-1] == '/') {
+        result.erase(result.size()-1, 1);
+    }
+    // redirect to HOME if empty
+    if (result.empty() || result == "/") {
+        result = "/index.html";
+    }
+    return result;
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {
-	std::ifstream file(filePath.c_str());
+	std::ifstream file(filePath.c_str(), std::ios::binary); // always open in binary mode
 	return (file.good());
 }

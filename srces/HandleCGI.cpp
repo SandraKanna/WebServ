@@ -91,7 +91,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		std::ostringstream oss;
 		oss << requestBody.size();
 		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
-		std::clog << CYAN "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
+		std::clog << YELLOW "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
 	setenv("REQUEST_METHOD", method.c_str(), 1);
@@ -103,17 +103,17 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
     	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
-		std::clog << CYAN "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
+		std::clog << YELLOW "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
 	
 	if (fileExtension == "py") {
-		std::clog << CYAN "executing python script" << DEFAULT << std::endl;
+		std::clog << YELLOW "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
-		std::clog << CYAN "executing PHP script" << DEFAULT << std::endl;
+		std::clog << YELLOW "executing PHP script" << DEFAULT << std::endl;
 		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
