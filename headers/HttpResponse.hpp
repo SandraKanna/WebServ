@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/21 18:24:45 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/22 20:49:05 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,8 @@
 
 class HttpResponse {
 public:
-	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache, int status);
+	// explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache, int status);
+	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, ServerCache &cache, int status);
 	~HttpResponse();
 	std::string getResponse() const;
 	
@@ -29,6 +30,7 @@ private:
 	std::string _staticPath;
 	int _statusCode;
 	std::string _response;
+	ServerCache &_cache; // Cache creation
 
 	// Build the response
 	void handleRequest();
@@ -39,10 +41,10 @@ private:
 	void handlePOST();
 	void handleDELETE();
 	
-	// Cache creation
-	ServerCache &_cache;
+	
 	
 	// helpers
+	std::string generateListPage(const std::string& mediaDir);
 	void handleCGI(const std::string &method);
 	std::string tagContentType(const std::string &fullPath);
 	std::string getErrorPage(int statusCode) const;
