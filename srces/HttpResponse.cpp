@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/24 22:29:49 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/25 16:56:26 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -256,6 +256,12 @@ void HttpResponse::handleGET() {
 			_response = createResponse(content, "text/html", "");
 		}
 		return;
+	}
+
+	if (path.find("team.html") != std::string::npos) {
+		if (_requestParams.find("Cookie") == _requestParams.end() || _requestParams["Cookie"].empty()) {
+			std::cout << RED "No cookie found" DEFAULT << std::endl;
+		}
 	}
 	
 	if (fileExists(path)) {
