@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/25 11:51:27 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/25 16:40:09 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -178,24 +178,12 @@ void ClientRequest::validatePath() {
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		if (S_ISREG(buffer.st_mode)) {
 			// c'est un fichier
-			if (original.find("team.html") != std::string::npos && fileExists(fullPath)) {
-				// Verifier la presence du cookie de session
-				MapString::iterator cookieIt = _requestParams.find("Cookie");
-				if (cookieIt == _requestParams.end() || cookieIt->second.empty() || cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
-					_status = 301;
+			if (fileExists(fullPath)) {
+				if (fileExists(fullPath)) {
 					_requestParams["Path"].clear();
-					_requestParams["Path"].push_back("/login.html");
-					return;
-				} else {
-					_requestParams["Path"].clear();
-					_requestParams["Path"].push_back("/team.html");
+					_requestParams["Path"].push_back(fullPath);
 				}
-			}
-			else if (fileExists(fullPath)) {
-				_requestParams["Path"].clear();
-				_requestParams["Path"].push_back(fullPath);
-			}
-			else {
+			} else {
 				_status = 404;
 				std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
 			}
