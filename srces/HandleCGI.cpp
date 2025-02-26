@@ -103,18 +103,23 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
     	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
-		std::clog << YELLOW "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
+		std::clog << YELLOW "Content-Type passed to CGI: " << _requestParams["Content-Type"][0] << DEFAULT << std::endl;
 	}
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
-	
+	std::clog << RED "scriptPath: " << scriptPath << DEFAULT << std::endl;
 	if (fileExtension == "py") {
 		std::clog << YELLOW "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
 		std::clog << YELLOW "executing PHP script" << DEFAULT << std::endl;
-		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
+		setenv("REDIRECT_STATUS", "200", 1);
+		setenv("SCRIPT_FILENAME", scriptPath.c_str(), 1);
+		setenv("SCRIPT_NAME", scriptPath.c_str(), 1);
+		execlp("/usr/bin/php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
+
+		// execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
 		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
@@ -162,5 +167,20 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
+	std::string delimiter = "\r\n\r\n";
+    size_t pos = cgiOutput.find(delimiter);
+    if (pos == std::string::npos) {
+        delimiter = "\n\n";
+        pos = cgiOutput.find(delimiter);
+    }
+    
+    if (pos != std::string::npos) {
+        std::string cgiHeaders = cgiOutput.substr(0, pos);
+        std::string cgiBody = cgiOutput.substr(pos + delimiter.length());
+        
+        std::string response = "HTTP/1.1 200 OK\r\n" + cgiHeaders + "\r\n\r\n" + cgiBody;
+        return response;
+		// return (createResponse(cgiHeaders + "\r\n\r\n" + cgiBody, "text/html", ""));
+    }
 	return (createResponse(cgiOutput, "text/html", ""));
 }

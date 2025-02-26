@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/25 11:51:27 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/25 18:52:59 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,14 +140,16 @@ void ClientRequest::validatePath() {
 
 	struct stat buffer;
 	std::string fullPath = docRoot + normalized;
+
+	// process directories
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		std::cerr << BLUE "path exists" << DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
 			// c'est un repertoire
 			if (normalized == "/medias" && _Config.isBool("ENABLE_DIRECTORY_LISTING")) {
 				_status = 200;
-				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
-				return ;
+			// 	std::cerr << YELLOW "granting acces to /medias" << DEFAULT << std::endl;
+			// 	return ;
 			}
 			if (normalized == "/medias" && !_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
 				_status = 418;
@@ -155,7 +157,6 @@ void ClientRequest::validatePath() {
 				return ;
 			}
 			else {
-				std::cout << RED "\tESDFGHJHGFHJGFH" << DEFAULT << std::endl;
 				_status = 405;
 				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
 				return;
@@ -163,6 +164,24 @@ void ClientRequest::validatePath() {
 		}
 	}
 	
+	if ((normalized == "/upload.html" && fileExists(fullPath)) ||  normalized == "/medias")
+	{
+		MapString::iterator cookieIt = _requestParams.find("Cookie");
+		if (cookieIt == _requestParams.end() || cookieIt->second.empty() ||
+			cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
+			_status = 301;
+			_requestParams["Path"].clear();
+			_requestParams["Path"].push_back(docRoot + "/login.html");
+			_requestParams["Location"].clear();
+			_requestParams["Location"].push_back("/login.html");
+			std::clog << YELLOW "Redirecting to login page due to missing session cookie" << DEFAULT << std::endl;
+			return;
+		} else {
+			_requestParams["Path"].clear();
+			_requestParams["Path"].push_back(fullPath);
+			return;
+		}
+	}
 	if (normalized != original) {
 		_status = 301;
 		_requestParams["Path"].clear();
@@ -175,32 +194,43 @@ void ClientRequest::validatePath() {
 		return;
 	}
 
-	if (stat(fullPath.c_str(), &buffer) == 0) {
-		if (S_ISREG(buffer.st_mode)) {
-			// c'est un fichier
-			if (original.find("team.html") != std::string::npos && fileExists(fullPath)) {
-				// Verifier la presence du cookie de session
-				MapString::iterator cookieIt = _requestParams.find("Cookie");
-				if (cookieIt == _requestParams.end() || cookieIt->second.empty() || cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
-					_status = 301;
-					_requestParams["Path"].clear();
-					_requestParams["Path"].push_back("/login.html");
-					return;
-				} else {
-					_requestParams["Path"].clear();
-					_requestParams["Path"].push_back("/team.html");
-				}
-			}
-			else if (fileExists(fullPath)) {
-				_requestParams["Path"].clear();
-				_requestParams["Path"].push_back(fullPath);
-			}
-			else {
-				_status = 404;
-				std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
-			}
-		}
-	}
+	// process regular files
+	if (stat(fullPath.c_str(), &buffer) == 0 && S_ISREG(buffer.st_mode)) {
+        if (fileExists(fullPath)) {
+            _requestParams["Path"].clear();
+            _requestParams["Path"].push_back(fullPath);
+        } else {
+            _status = 404;
+            std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
+        }
+    }
+	
+	// if (stat(fullPath.c_str(), &buffer) == 0) {
+	// 	if (S_ISREG(buffer.st_mode)) {
+	// 		// c'est un fichier
+	// 		if (original.find("upload.html") != std::string::npos && fileExists(fullPath)) {
+	// 			// Verifier la presence du cookie de session
+	// 			MapString::iterator cookieIt = _requestParams.find("Cookie");
+	// 			if (cookieIt == _requestParams.end() || cookieIt->second.empty() || cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
+	// 				_status = 301;
+	// 				_requestParams["Path"].clear();
+	// 				_requestParams["Path"].push_back(docRoot + "/login.html");
+	// 				return;
+	// 			} else {
+	// 				_requestParams["Path"].clear();
+	// 				_requestParams["Path"].push_back("/upload.html");
+	// 			}
+	// 		}
+	// 		else if (fileExists(fullPath)) {
+	// 			_requestParams["Path"].clear();
+	// 			_requestParams["Path"].push_back(fullPath);
+	// 		}
+	// 		else {
+	// 			_status = 404;
+	// 			std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
+	// 		}
+	// 	}
+	// }
 }
 
 // ---------------------- AUX ----------------------------- //
@@ -217,28 +247,28 @@ void ClientRequest::trim(std::string &str) const {
 }
 
 std::string ClientRequest::normalizePath(const std::string &path) {
-    std::string result;
-    for (std::size_t i = 0; i < path.size(); ++i) {
-        // Stop at the first double slash
-        if (i > 0 && path[i] == '/' && path[i-1] == '/') {
-            break;
-        }
-        // only accept alphanumeric characters after a slash (file/folder name expected)
-        if (path[i] == '/' && (i + 1 < path.size()) && \
+	std::string result;
+	for (std::size_t i = 0; i < path.size(); ++i) {
+		// Stop at the first double slash
+		if (i > 0 && path[i] == '/' && path[i-1] == '/') {
+			break;
+		}
+		// only accept alphanumeric characters after a slash (file/folder name expected)
+		if (path[i] == '/' && (i + 1 < path.size()) && \
 			!std::isalnum(static_cast<unsigned char>(path[i+1]))) {
-            break;
-        }
-        result.push_back(path[i]);
-    }
-    // trim lasrt "/" if not root
-    if (result.size() > 1 && result[result.size()-1] == '/') {
-        result.erase(result.size()-1, 1);
-    }
-    // redirect to HOME if empty
-    if (result.empty() || result == "/") {
-        result = "/index.html";
-    }
-    return result;
+			break;
+		}
+		result.push_back(path[i]);
+	}
+	// trim lasrt "/" if not root
+	if (result.size() > 1 && result[result.size()-1] == '/') {
+		result.erase(result.size()-1, 1);
+	}
+	// redirect to HOME if empty
+	if (result.empty() || result == "/") {
+		result = "/index.html";
+	}
+	return result;
 }
 
 bool ClientRequest::fileExists(const std::string &filePath) const {
