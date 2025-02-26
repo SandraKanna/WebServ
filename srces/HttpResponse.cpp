@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/26 19:57:59 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 20:40:35 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -108,7 +108,6 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 	struct dirent* ent;
 	bool hasFiles = false;
 	if (dir != NULL) {
-		std::clog << "DEBUG: Is a directory" << std::endl;
 		while ((ent = readdir(dir)) != NULL) {
 			if (ent->d_type == DT_REG) {
 				hasFiles = true;
@@ -198,7 +197,7 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 	sprintf(length, "%lu", finalContent.length());
 	
 	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
-	std::clog << BLUE "Header  for response: " << headers << DEFAULT << std::endl;
+	// std::clog << BLUE "Header for response: " << headers << DEFAULT << std::endl;
 	headers += "Content-Type: " + finalContentType + "\r\n";
 
 	// If it's an image or binary file and filename is provided, force download
@@ -339,9 +338,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 			}
 			break;
 		case 405:
-			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
-			std::clog << CYAN "DEBUG: 405 path: " << _staticPath + _Config.getString("ERROR_PAGES_405") << DEFAULT << std::endl;
-			
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));			
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}

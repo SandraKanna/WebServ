@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/26 19:57:20 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 20:36:10 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,6 +140,12 @@ void ClientRequest::validatePath() {
 	
 	struct stat buffer;
 	std::string fullPath = docRoot + normalized;
+	// verify if it's a valid path
+	if (!fileExists(fullPath)) {
+		_status = 404;
+		std::cerr << RED "Error: not a valid path after normalization: " << fullPath << DEFAULT << std::endl;
+		return;
+	}
 	// process directories
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		std::cerr << BLUE "fullPath: " << fullPath << DEFAULT << std::endl;
@@ -183,15 +189,10 @@ void ClientRequest::validatePath() {
 	}
 
 	// process regular files
-	if (stat(fullPath.c_str(), &buffer) == 0 && S_ISREG(buffer.st_mode)) {
-        if (fileExists(fullPath)) {
-            _requestParams["Path"].clear();
-            _requestParams["Path"].push_back(fullPath);
-        } else {
-            _status = 404;
-            std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
-        }
-    }
+	if (S_ISREG(buffer.st_mode)) {
+		_requestParams["Path"].clear();
+		_requestParams["Path"].push_back(fullPath);
+	}
 }
 
 // ---------------------- AUX ----------------------------- //
