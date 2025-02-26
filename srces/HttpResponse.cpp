@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/25 16:56:26 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/26 15:54:38 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -151,13 +151,14 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
     // check if redirection
 	if (_statusCode == 301) {
 		std::string location = _requestParams.at("Location")[0];
+		std::cout << RED "Redirecting to new location" DEFAULT << std::endl;
 		
-		// use http protocol and host to avoid abiguous interpretations by the browser
+		// use http protocol and host to avoid ambiguous interpretations by the browser
 		std::string host = _requestParams.at("Host")[0];
 		std::string absoluteLocation = "http://" + host + location;
 		
 		std::clog << BLUE "Debug: new location: " << absoluteLocation << DEFAULT << std::endl;
-		std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
+		std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
 		headers += "Location: " + absoluteLocation + "\r\n";
 		headers += "Content-Length: 0\r\n";
 		headers += "Connection: close\r\n\r\n";
@@ -226,7 +227,7 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 
 void HttpResponse::handleGET() {
 	std::string content;
-	if (_statusCode != 200 && _statusCode != 301) {
+	if (_statusCode != 200 && _statusCode != 301 && _statusCode != 302) {
 		content = getErrorPage(_statusCode);
 		_response = createResponse(content, "text/html", "");
 		 return;
@@ -261,6 +262,11 @@ void HttpResponse::handleGET() {
 	if (path.find("team.html") != std::string::npos) {
 		if (_requestParams.find("Cookie") == _requestParams.end() || _requestParams["Cookie"].empty()) {
 			std::cout << RED "No cookie found" DEFAULT << std::endl;
+			_statusCode = 302;
+			if (_requestParams.find("Location") == _requestParams.end() || _requestParams["Location"].empty()) {
+				_requestParams["Location"].push_back("/login.html");
+			}
+			_response = createResponse(_staticPath + "/login.html", "text/html", "");
 		}
 	}
 	
@@ -419,7 +425,7 @@ bool HttpResponse::fileExists(const std::string &filePath) const {
 std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
 		case 301: return "301 Moved permanently";
-		// case 302: return "302 Moved temporarily";
+		case 302: return "302 Moved temporarily";
 		case 401: return "401 Unauthorized";
 		case 403: return "403 Forbidden";
 		case 404: return "404 Not Found";

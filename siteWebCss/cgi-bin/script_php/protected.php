@@ -2,11 +2,10 @@
 session_start();
 
 if (!isset($_SESSION['username'])) {
-    header("HTTP/1.1 301 Found");
     header("Location: /login.html");
     exit;
 }
 
-header("Content-Type: text/html");
-echo "<h2>Bienvenue, " . htmlspecialchars($_SESSION['username']) . " !</h2>";
+header("Location: " . $_SERVER['REQUEST_URI']);
+exit();
 ?>

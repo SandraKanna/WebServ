@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/25 16:40:09 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/26 13:39:45 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -155,7 +155,6 @@ void ClientRequest::validatePath() {
 				return ;
 			}
 			else {
-				std::cout << RED "\tESDFGHJHGFHJGFH" << DEFAULT << std::endl;
 				_status = 405;
 				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
 				return;

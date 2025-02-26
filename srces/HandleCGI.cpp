@@ -106,6 +106,11 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		std::clog << YELLOW "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
+	if (_requestParams.find("Cookie") != _requestParams.end() && !_requestParams["Cookie"].empty()) {
+		setenv("HTTP_COOKIE", _requestParams["Cookie"][0].c_str(), 1);
+		std::clog << YELLOW "Cookie passed to CGI: " << _requestParams["Cookie"][0] << DEFAULT << std::endl;
+	}
+
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
 	
@@ -161,6 +166,15 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 		_statusCode = 500;
 		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
+	}
+	if (cgiOutput.find("Set-Cookie:") != std::string::npos) {
+		size_t cookieStart = cgiOutput.find(":");
+		size_t cookieEnd = cgiOutput.find("\r\n", cookieStart);
+		std::string key = "Set-Cookie";
+		std::string cookie = cgiOutput.substr(cookieStart + 2, cookieEnd - cookieStart);
+		_requestParams[key].clear();
+		_requestParams[key].push_back(cookie);
+		_statusCode = 302;
 	}
 	return (createResponse(cgiOutput, "text/html", ""));
 }
