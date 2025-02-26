@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/26 15:45:59 by skanna           ###   ########.fr       */
+/*   Updated: 2025/02/26 19:57:20 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,15 +59,15 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		_requestParams["Body"].push_back(body);
 	}
 
-	std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
-	MapString request = _requestParams;
-	for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-		std::clog << "Key: " << it->first << " -> ";
-		for (size_t i = 0; i < it->second.size(); ++i)
-			std::clog << it->second[i] << " ";
-		std::clog << std::endl;
-	}
-	std::clog << DEFAULT << std::endl;
+	// std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
+	// MapString request = _requestParams;
+	// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
+	// 	std::clog << "Key: " << it->first << " -> ";
+	// 	for (size_t i = 0; i < it->second.size(); ++i)
+	// 		std::clog << it->second[i] << " ";
+	// 	std::clog << std::endl;
+	// }
+	// std::clog << DEFAULT << std::endl;
 		
 	parseRequest();
 }
@@ -137,35 +137,21 @@ void ClientRequest::validatePath() {
 	}
 	std::string original = it->second[0];
 	std::string normalized = normalizePath(original);
-
+	
 	struct stat buffer;
 	std::string fullPath = docRoot + normalized;
-
 	// process directories
 	if (stat(fullPath.c_str(), &buffer) == 0) {
-		std::cerr << BLUE "path exists" << DEFAULT << std::endl;
+		std::cerr << BLUE "fullPath: " << fullPath << DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
-			// c'est un repertoire
-			std::cout << RED "full path in dir: " << fullPath << DEFAULT << std::endl;
-			if (normalized == "/medias" && _Config.isBool("ENABLE_DIRECTORY_LISTING")) {
-				_status = 200;
-			// 	std::cerr << YELLOW "granting acces to /medias" << DEFAULT << std::endl;
-			// 	return ;
-			}
-			if (normalized == "/medias" && !_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
-				_status = 418;
-				std::cerr << YELLOW "TeaPot: Listing not Enabled" << DEFAULT << std::endl;
-				return ;
-			}
-			else {
-				_status = 405;
-				std::cerr << YELLOW "Warning: The only directory accessible is /medias/ " << DEFAULT << std::endl;
-				return;
-			}
+			_status = 405;
+			std::cerr << RED "Unauthorized: folders are not accessible by the client!" << DEFAULT << std::endl;
+			return;
 		}
 	}
-	
-	if ((normalized == "/upload.html" && fileExists(fullPath)) ||  normalized == "/medias")
+
+	// process protected paths
+	if (normalized == "/upload.html")
 	{
 		MapString::iterator cookieIt = _requestParams.find("Cookie");
 		if (cookieIt == _requestParams.end() || cookieIt->second.empty() ||
@@ -183,6 +169,7 @@ void ClientRequest::validatePath() {
 			return;
 		}
 	}
+	// redirect to normalized path
 	if (normalized != original) {
 		_status = 301;
 		_requestParams["Path"].clear();

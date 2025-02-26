@@ -12,8 +12,8 @@ parse_str($postData, $_POST);
 $username = trim($_POST['username'] ?? '');
 $password = trim($_POST['password'] ?? '');
 
-error_log("Valor de Username: $username");
-error_log("Valor de Password: $password");
+error_log("Username: $username");
+error_log("Password: $password");
 
 if (!isset($users[$username]) || ($users[$username] !== $password)) {
     header("HTTP/1.1 401 Unauthorized");

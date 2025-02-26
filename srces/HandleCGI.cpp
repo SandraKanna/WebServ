@@ -114,12 +114,12 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
 		std::clog << YELLOW "executing PHP script" << DEFAULT << std::endl;
+		// set environment variables for PHP CGI
 		setenv("REDIRECT_STATUS", "200", 1);
 		setenv("SCRIPT_FILENAME", scriptPath.c_str(), 1);
 		setenv("SCRIPT_NAME", scriptPath.c_str(), 1);
+		// execute the script
 		execlp("php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
-
-		// execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
 		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
@@ -130,8 +130,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	exit(1);
 }
 
-
-std::string processCGIOutput(const std::string &cgiOutput) {
+static std::string processCGIOutput(const std::string &cgiOutput) {
 	std::istringstream iss(cgiOutput);
 	std::string firstLine;
 	if (!std::getline(iss, firstLine)) {
@@ -152,7 +151,6 @@ std::string processCGIOutput(const std::string &cgiOutput) {
 	std::string finalResponse = statusLine + "\r\n" + remainingOutput + "Connection: close\r\n";
 	return (finalResponse);
 }
-
 
 std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, const std::string &requestBody) {
 	if (inPipeWrite != -1) {
@@ -195,7 +193,7 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
 	
 	if (cgiOutput.find("Status:") != std::string::npos) {
-		std::cout << YELLOW "entra, hay Status en CGIoutput\n" DEFAULT;
+		std::cout << YELLOW "c'est un 302!" DEFAULT << std::endl;
 		std::string processedOutput = processCGIOutput(cgiOutput);
 		return (processedOutput);
 	}
