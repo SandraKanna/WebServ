@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/25 18:52:59 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 15:45:59 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,15 +59,15 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		_requestParams["Body"].push_back(body);
 	}
 
-	// std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
-	// MapString request = _requestParams;
-	// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-	// 	std::clog << "Key: " << it->first << " -> ";
-	// 	for (size_t i = 0; i < it->second.size(); ++i)
-	// 		std::clog << it->second[i] << " ";
-	// 	std::clog << std::endl;
-	// }
-	// std::clog << DEFAULT << std::endl;
+	std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
+	MapString request = _requestParams;
+	for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
+		std::clog << "Key: " << it->first << " -> ";
+		for (size_t i = 0; i < it->second.size(); ++i)
+			std::clog << it->second[i] << " ";
+		std::clog << std::endl;
+	}
+	std::clog << DEFAULT << std::endl;
 		
 	parseRequest();
 }
@@ -146,6 +146,7 @@ void ClientRequest::validatePath() {
 		std::cerr << BLUE "path exists" << DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
 			// c'est un repertoire
+			std::cout << RED "full path in dir: " << fullPath << DEFAULT << std::endl;
 			if (normalized == "/medias" && _Config.isBool("ENABLE_DIRECTORY_LISTING")) {
 				_status = 200;
 			// 	std::cerr << YELLOW "granting acces to /medias" << DEFAULT << std::endl;
@@ -204,33 +205,6 @@ void ClientRequest::validatePath() {
             std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
         }
     }
-	
-	// if (stat(fullPath.c_str(), &buffer) == 0) {
-	// 	if (S_ISREG(buffer.st_mode)) {
-	// 		// c'est un fichier
-	// 		if (original.find("upload.html") != std::string::npos && fileExists(fullPath)) {
-	// 			// Verifier la presence du cookie de session
-	// 			MapString::iterator cookieIt = _requestParams.find("Cookie");
-	// 			if (cookieIt == _requestParams.end() || cookieIt->second.empty() || cookieIt->second[0].find("PHPSESSID") == std::string::npos) {
-	// 				_status = 301;
-	// 				_requestParams["Path"].clear();
-	// 				_requestParams["Path"].push_back(docRoot + "/login.html");
-	// 				return;
-	// 			} else {
-	// 				_requestParams["Path"].clear();
-	// 				_requestParams["Path"].push_back("/upload.html");
-	// 			}
-	// 		}
-	// 		else if (fileExists(fullPath)) {
-	// 			_requestParams["Path"].clear();
-	// 			_requestParams["Path"].push_back(fullPath);
-	// 		}
-	// 		else {
-	// 			_status = 404;
-	// 			std::cerr << RED "Error: parsed file " << fullPath << " doesn't exist" << DEFAULT << std::endl;
-	// 		}
-	// 	}
-	// }
 }
 
 // ---------------------- AUX ----------------------------- //

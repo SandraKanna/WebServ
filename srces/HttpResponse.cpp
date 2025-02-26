@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/24 22:29:49 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 15:54:44 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -430,4 +430,16 @@ bool HttpResponse::isCGI(const std::string &path) {
 		return (true);
 	}
 	return (false);
+}
+
+
+void HttpResponse::trim(std::string &str) const {
+	// handle whites spaces
+	size_t start = str.find_first_not_of(" \r\n\t");
+	if (start == std::string::npos) {
+		str = "";
+		return;
+	}
+	size_t end = str.find_last_not_of(" \r\n\t");
+	str = str.substr(start, end - start + 1);
 }

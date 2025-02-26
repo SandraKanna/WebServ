@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.hpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/22 20:49:05 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 11:53:41 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -61,11 +61,11 @@ private:
 	//cache
 	// std::string serveFile(int client_fd, const std::string &filePath);
 	
+	void trim(std::string &str) const;
 	// Prevent copy and initialization without parameters
 	HttpResponse();
 	HttpResponse(const HttpResponse & other);
 	HttpResponse &operator=(const HttpResponse &other);
-	
 };
 
 

@@ -102,7 +102,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	}
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
-    	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
+		setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
 		std::clog << YELLOW "Content-Type passed to CGI: " << _requestParams["Content-Type"][0] << DEFAULT << std::endl;
 	}
 
@@ -117,7 +117,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		setenv("REDIRECT_STATUS", "200", 1);
 		setenv("SCRIPT_FILENAME", scriptPath.c_str(), 1);
 		setenv("SCRIPT_NAME", scriptPath.c_str(), 1);
-		execlp("/usr/bin/php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
+		execlp("php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
 
 		// execlp("php", "php", scriptPath.c_str(), (char *)NULL);
 	}
@@ -129,6 +129,30 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	perror("execl failed");
 	exit(1);
 }
+
+
+std::string processCGIOutput(const std::string &cgiOutput) {
+	std::istringstream iss(cgiOutput);
+	std::string firstLine;
+	if (!std::getline(iss, firstLine)) {
+		return cgiOutput;
+	}
+	
+	std::istringstream firstLineStream(firstLine);
+	std::string dummy, code, message;
+	firstLineStream >> dummy >> code >> message;
+	std::string statusLine = "HTTP/1.1 " + code + " " + message;
+	
+	std::string remainingOutput;
+	std::string line;
+	while (std::getline(iss, line)) {
+		remainingOutput += line + "\n";
+	}
+	
+	std::string finalResponse = statusLine + "\r\n" + remainingOutput + "Connection: close\r\n";
+	return (finalResponse);
+}
+
 
 std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, const std::string &requestBody) {
 	if (inPipeWrite != -1) {
@@ -147,16 +171,16 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
  	int maxOutputSize = _Config.getInt("MAX_CGI_OUTPUT_SIZE");
 
 	ssize_t bytesRead;
-    while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
-        cgiOutput.append(buffer.data(), bytesRead);
-        if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
-            _statusCode = 500;
-            std::string error = getErrorPage(500);
-            close(outPipeRead);
+	while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
+		cgiOutput.append(buffer.data(), bytesRead);
+		if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
+			_statusCode = 500;
+			std::string error = getErrorPage(500);
+			close(outPipeRead);
 			std::cerr << RED "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << DEFAULT << std::endl;
-            return (createResponse(error, "text/html", ""));
-        }
-    }
+			return (createResponse(error, "text/html", ""));
+		}
+	}
 	close(outPipeRead);
 
 	int status;
@@ -167,20 +191,14 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
-	std::string delimiter = "\r\n\r\n";
-    size_t pos = cgiOutput.find(delimiter);
-    if (pos == std::string::npos) {
-        delimiter = "\n\n";
-        pos = cgiOutput.find(delimiter);
-    }
-    
-    if (pos != std::string::npos) {
-        std::string cgiHeaders = cgiOutput.substr(0, pos);
-        std::string cgiBody = cgiOutput.substr(pos + delimiter.length());
-        
-        std::string response = "HTTP/1.1 200 OK\r\n" + cgiHeaders + "\r\n\r\n" + cgiBody;
-        return response;
-		// return (createResponse(cgiHeaders + "\r\n\r\n" + cgiBody, "text/html", ""));
-    }
+	
+	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
+	
+	if (cgiOutput.find("Status:") != std::string::npos) {
+		std::cout << YELLOW "entra, hay Status en CGIoutput\n" DEFAULT;
+		std::string processedOutput = processCGIOutput(cgiOutput);
+		return (processedOutput);
+	}
+
 	return (createResponse(cgiOutput, "text/html", ""));
 }
