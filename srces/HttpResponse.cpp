@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/24 22:29:49 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 20:40:35 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,40 +95,39 @@ std::string compressGzip(const std::string &str) {
 }
 
 std::string HttpResponse::generateListPage(const std::string& mediaDir) {
-    std::ostringstream html;
+	std::ostringstream html;
+
 	html << "<!DOCTYPE html><html lang=\"en\"><head>"
 			<< "<meta charset=\"UTF-8\"><title>Media Files</title>"
 			<< "<link rel=\"stylesheet\" href=\"/style.css\"></head><body>"
-			<< "<nav><a href=\"/index.html\">Home</a></nav>"
 			<< "<div class=\"container\">";
 	
 	html << "<h1>Media Files</h1><ul>";
-    
-    DIR* dir = opendir(mediaDir.c_str());
-    struct dirent* ent;
-    bool hasFiles = false;
-    if (dir != NULL) {
-        std::clog << "DEBUG: Is a directory" << std::endl;
-        while ((ent = readdir(dir)) != NULL) {
-            if (ent->d_type == DT_REG) {
-                hasFiles = true;
-                html << "<li>" << ent->d_name
-                     << " <button onclick=\"deleteFile('" << ent->d_name << "')\">Delete</button></li>";
-            }
-        }
-        closedir(dir);
-    } else {
-        _statusCode = 500;
-        std::cerr << "Unable to open media directory: " << mediaDir << std::endl;
-        return getErrorPage(_statusCode);
-    }
-    
-    if (!hasFiles) {
-        _statusCode = 204;
-        std::clog << "Media folder opened but no files uploaded yet" << std::endl;
-        html << "<li>No media uploaded yet.</li>";
-    }
-    
+	
+	DIR* dir = opendir(mediaDir.c_str());
+	struct dirent* ent;
+	bool hasFiles = false;
+	if (dir != NULL) {
+		while ((ent = readdir(dir)) != NULL) {
+			if (ent->d_type == DT_REG) {
+				hasFiles = true;
+				html << "<li>" << ent->d_name
+					 << " <button onclick=\"deleteFile('" << ent->d_name << "')\">Delete</button></li>";
+			}
+		}
+		closedir(dir);
+	} else {
+		_statusCode = 500;
+		std::cerr << "Unable to open media directory: " << mediaDir << std::endl;
+		return getErrorPage(_statusCode);
+	}
+	
+	if (!hasFiles) {
+		_statusCode = 204;
+		std::clog << "Media folder opened but no files uploaded yet" << std::endl;
+		html << "<li>No media uploaded yet.</li>";
+	}
+	
 	// Reponse in JavaScript : fetch() allows to delete a ressource and show the result without reloading the page
 	html << "</ul><script>function deleteFile(filename) {\n"
 			<< "  const encodedFilename = encodeURIComponent(filename);\n"
@@ -141,14 +140,14 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 			<< "    })\n"
 			<< "    .catch(error => alert('Error: ' + error));\n"
 			<< "}</script></body></html>";
-    
+	
 	std::clog << GREEN "Directory listing content successfully created" DEFAULT << std::endl;
 	return (html.str());
 }
 
 
 std::string HttpResponse::createResponse(const std::string &content, const std::string &contentType, const std::string &filename = "") {
-    // check if redirection
+	// check if redirection
 	if (_statusCode == 301) {
 		std::string location = _requestParams.at("Location")[0];
 		
@@ -165,53 +164,53 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 	}
 	
 	std::string finalContent = content;
-    std::string finalContentType = contentType;
+	std::string finalContentType = contentType;
 
-    // Check if client accepts compression
-    std::string acceptEncoding = "";
-    if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
-        acceptEncoding = _requestParams["Accept-Encoding"][0];
-    }
-    bool clientAcceptsGzip = (acceptEncoding.find("gzip") != std::string::npos);
-    // Check if content type can be compressed
-    bool typeAllowed = false;
-    std::vector<std::string> gzipTypes = _Config.getStringList("GZIP_TYPES");
-    for (size_t i = 0; i < gzipTypes.size(); ++i) {
-        if (gzipTypes[i] == contentType) {
-            typeAllowed = true;
-            break;
-        }
-    }
+	// Check if client accepts compression
+	std::string acceptEncoding = "";
+	if (_requestParams.find("Accept-Encoding") != _requestParams.end() && !_requestParams["Accept-Encoding"].empty()) {
+		acceptEncoding = _requestParams["Accept-Encoding"][0];
+	}
+	bool clientAcceptsGzip = (acceptEncoding.find("gzip") != std::string::npos);
+	// Check if content type can be compressed
+	bool typeAllowed = false;
+	std::vector<std::string> gzipTypes = _Config.getStringList("GZIP_TYPES");
+	for (size_t i = 0; i < gzipTypes.size(); ++i) {
+		if (gzipTypes[i] == contentType) {
+			typeAllowed = true;
+			break;
+		}
+	}
 
 	// Check if compression is allowed in the server config
-    bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
+	bool enableGzip = (_Config.getString("ENABLE_GZIP") == "true");
 	
-    // No compress images or binary files
-    bool isBinaryFile = (contentType.find("image/") != std::string::npos ||
-                         contentType.find("video/") != std::string::npos ||
-                         contentType.find("audio/") != std::string::npos ||
-                         contentType.find("application/octet-stream") != std::string::npos);
-    if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
-        finalContent = compressGzip(content);
-    }
-    char length[32];
-    sprintf(length, "%lu", finalContent.length());
+	// No compress images or binary files
+	bool isBinaryFile = (contentType.find("image/") != std::string::npos ||
+						 contentType.find("video/") != std::string::npos ||
+						 contentType.find("audio/") != std::string::npos ||
+						 contentType.find("application/octet-stream") != std::string::npos);
+	if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
+		finalContent = compressGzip(content);
+	}
+	char length[32];
+	sprintf(length, "%lu", finalContent.length());
 	
-    std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
-	std::clog << BLUE "Header  for response: " << headers << DEFAULT << std::endl;
+	std::string headers = "HTTP/1.1 " + getStatusMessage(_statusCode) + "\r\n";
+	// std::clog << BLUE "Header for response: " << headers << DEFAULT << std::endl;
 	headers += "Content-Type: " + finalContentType + "\r\n";
 
-    // If it's an image or binary file and filename is provided, force download
-    if (isBinaryFile && !filename.empty()) {
-        headers += "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n";
-    }
+	// If it's an image or binary file and filename is provided, force download
+	if (isBinaryFile && !filename.empty()) {
+		headers += "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n";
+	}
 
-    if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
-        headers += "Content-Encoding: gzip\r\n";
-        headers += "Vary: Accept-Encoding\r\n";
-    }
+	if (enableGzip && typeAllowed && clientAcceptsGzip && !isBinaryFile) {
+		headers += "Content-Encoding: gzip\r\n";
+		headers += "Vary: Accept-Encoding\r\n";
+	}
 
-    headers += "Content-Length: " + std::string(length) + "\r\n";
+	headers += "Content-Length: " + std::string(length) + "\r\n";
 	
 	if (_requestParams.at("Method")[0] == "GET") {
 		headers += "Connection: keep-alive\r\n\r\n";
@@ -219,85 +218,79 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
    		headers += "Connection: close\r\n\r\n";
 	}
 
-    return (headers + finalContent);
+	return (headers + finalContent);
 }
 
 // ==================== HANDLE REQUEST: GET, POST, DELETE, PUT ==================== //
 
 void HttpResponse::handleGET() {
-	std::string content;
+	std::string error;
 	if (_statusCode != 200 && _statusCode != 301) {
-		content = getErrorPage(_statusCode);
-		_response = createResponse(content, "text/html", "");
-		 return;
+		error = getErrorPage(_statusCode);
+		_response = createResponse(error, "text/html", "");
+		return;
 	}
 	
 	std::string path = _requestParams.at("Path")[0];
 	std::clog << BLUE "DEBUG current status in GET: " << _statusCode << " |  path: " << path << DEFAULT << std::endl;
-
-	if (isCGI(path)) {
-        handleCGI("GET");
-        return;
-    }
 	
-	if (path == "/medias") {
-	// if (_statusCode == 302) {
+	if (isCGI(path)) {
+		handleCGI("GET");
+		return;
+	}
+	
+	std::string fileContent = "";
+	if (fileExists(path)) {
+		fileContent = _cache.readFile(path);
+	}
+	
+	// process Upload page and Directory listing
+	if (path.find("upload.html") != std::string::npos && !fileContent.empty()) {
 		if (!_Config.isBool("ENABLE_DIRECTORY_LISTING")) {
 			_statusCode = 403;
 			std::clog << RED "Forbidden. Directory listing not enabled." << DEFAULT << std::endl;
-			content = getErrorPage(_statusCode);
-			_response = createResponse(content, "text/html", "");
-		}
-		else {
-			std::clog << BLUE "calling listing with status : " << _statusCode << DEFAULT << std::endl;
-			std::cerr << YELLOW "DEBUG: generating list from: " << _staticPath + "/medias/" << DEFAULT << std::endl;
-			content = generateListPage(_staticPath + "/medias");
-			std::cerr << YELLOW "DEBUG: creating response for listing"  << DEFAULT << std::endl;
-			_response = createResponse(content, "text/html", "");
+			error = getErrorPage(_statusCode);
+			_response = createResponse(error, "text/html", "");
+		} else {
+			std::clog << BLUE "Generating media list from: " << _staticPath + "/medias/" << DEFAULT << std::endl;
+			std::string mediaList = generateListPage(_staticPath + "/medias");
+			std::string combinedContent = fileContent + "\n" + mediaList;
+			_response = createResponse(combinedContent, "text/html", "");
 		}
 		return;
 	}
 	
-	if (fileExists(path)) {
-		// _statusCode = 200;
-		content = _cache.readFile(path);
+	// Process regular files
+	if (!fileContent.empty()) {
 		std::string contentType = tagContentType(path);
 		std::string filename = path.substr(path.find_last_of('/') + 1);
-		
-		if (contentType.find("image/") != std::string::npos) {
-			_response = createResponse(content, contentType, filename); 
-		}
-		else {
-			_response = createResponse(content, contentType, "");
-		}
-		
-		return;
+		bool isImage = (contentType.find("image/") != std::string::npos);
+		std::string finalFilename = isImage ? filename : "";
+		_response = createResponse(fileContent, contentType, finalFilename);
+	} else {
+		_statusCode = 404;
+		error = getErrorPage(_statusCode);
+		_response = createResponse(error, "text/html", "");
 	}
-	_statusCode = 404;
-	content = getErrorPage(_statusCode);
-	_response = createResponse(content, "text/html", "");
 }
 
 void HttpResponse::handlePOST() {
 	std::string path = _requestParams.at("Path")[0];
 	if (isCGI(path)) {
-        handleCGI("POST");
-        return;
-    }
-	// else: check si le client a l'autorisation pour uploader (login page)
+		handleCGI("POST");
+		return;
+	}
 	_statusCode = 405;
 	std::string content = getErrorPage(_statusCode);	
 	_response = createResponse(content, "text/html", "");
 }
 
 void HttpResponse::handleDELETE() {
-	// dans les headers: Cookies et Authorization pour savoir si le client peut delete des resources	
-
 	std::string path = _requestParams.at("Path")[0];
 	std::string content;
 	std::clog << BLUE "DELETE path: " << path << DEFAULT << std::endl;
 	if (path.find("medias") == std::string::npos) {
-		std::clog << RED "is not /medias/ folder: " << path << DEFAULT << std::endl;
+		std::clog << RED "is not /medias folder: " << path << DEFAULT << std::endl;
 		_statusCode = 403;
 		content = getErrorPage(_statusCode);
 		_response = createResponse(content, "text/html", "");
@@ -345,9 +338,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 			}
 			break;
 		case 405:
-			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));
-			std::clog << CYAN "DEBUG: 405 path: " << _staticPath + _Config.getString("ERROR_PAGES_405") << DEFAULT << std::endl;
-			
+			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_405"));			
 			if (content.empty()) {
 				content = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
 			}
@@ -413,7 +404,6 @@ bool HttpResponse::fileExists(const std::string &filePath) const {
 std::string HttpResponse::getStatusMessage(int statusCode) const {
 	switch (statusCode) {
 		case 301: return "301 Moved permanently";
-		// case 302: return "302 Moved temporarily";
 		case 401: return "401 Unauthorized";
 		case 403: return "403 Forbidden";
 		case 404: return "404 Not Found";
@@ -430,4 +420,16 @@ bool HttpResponse::isCGI(const std::string &path) {
 		return (true);
 	}
 	return (false);
+}
+
+
+void HttpResponse::trim(std::string &str) const {
+	// handle whites spaces
+	size_t start = str.find_first_not_of(" \r\n\t");
+	if (start == std::string::npos) {
+		str = "";
+		return;
+	}
+	size_t end = str.find_last_not_of(" \r\n\t");
+	str = str.substr(start, end - start + 1);
 }

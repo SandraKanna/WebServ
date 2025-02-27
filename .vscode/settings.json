@@ -75,6 +75,7 @@
         "variant": "cpp",
         "queue": "cpp",
         "__hash_table": "cpp",
-        "format": "cpp"
+        "format": "cpp",
+        "stack": "cpp"
     }
 }

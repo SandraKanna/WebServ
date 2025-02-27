@@ -1,30 +1,32 @@
 <?php
 session_start();
 
-// Simuler une base de données d'utilisateurs
 $users = [
     "admin" => "password",
-    "user" => "1234"
+    "user"  => "1234"
 ];
 
-// Lire les données POST
-parse_str(file_get_contents("php://stdin"), $_POST);
+$postData = file_get_contents('php://input');
+parse_str($postData, $_POST);
 
-$username = $_POST['username'] ?? '';
-$password = $_POST['password'] ?? '';
+$username = trim($_POST['username'] ?? '');
+$password = trim($_POST['password'] ?? '');
 
-if (!isset($users[$username]) || $users[$username] !== $password) {
+error_log("Username: $username");
+error_log("Password: $password");
+
+if (!isset($users[$username]) || ($users[$username] !== $password)) {
     header("HTTP/1.1 401 Unauthorized");
-    echo "Identifiants incorrects.";
+    error_log("Invalid login");
     exit;
 }
 
-// Créer la session
 $_SESSION['username'] = $username;
 
-// Envoyer le cookie de session
-header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/");
+header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/; Max-Age=30");
 header("Content-Type: text/html");
+header("Location: /upload.html");
 
-echo "<h2>Connexion réussie</h2>";
+error_log("Session: " . session_id());
+exit;
 ?>
