@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigHelpers.cpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/21 13:34:22 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/02/27 22:37:14 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@ void ValidateConfig::validateRanges() {
 		const std::string key = it->first;
 		std::vector<std::string> &values = it->second;
 		if (!hasRange(values)) {
-			continue;
+			continue; // check next value
 		}
 		
 		std::vector<std::string> expandedValues;

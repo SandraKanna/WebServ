@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/26 20:36:10 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/27 22:22:36 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,16 +59,6 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		_requestParams["Body"].push_back(body);
 	}
 
-	// std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
-	// MapString request = _requestParams;
-	// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-	// 	std::clog << "Key: " << it->first << " -> ";
-	// 	for (size_t i = 0; i < it->second.size(); ++i)
-	// 		std::clog << it->second[i] << " ";
-	// 	std::clog << std::endl;
-	// }
-	// std::clog << DEFAULT << std::endl;
-		
 	parseRequest();
 }
 
@@ -76,7 +66,7 @@ ClientRequest::~ClientRequest() {
 	return;
 }
 
-// ---------------------- GETTERS ----------------------------- //
+// ==================== GETTERS ===================== //
 MapString ClientRequest::getRequest() const {
 	return (_requestParams);
 }
@@ -85,7 +75,7 @@ int ClientRequest::getStatus() const {
 	return (_status);
 }
 
-// -------------------------- PARSE ------------------------------ //
+// ==================== PARSE ====================== //
 
 void ClientRequest::parseRequest() {
 	validateAgent();
@@ -195,7 +185,7 @@ void ClientRequest::validatePath() {
 	}
 }
 
-// ---------------------- AUX ----------------------------- //
+// ==================== HELPERS ===================== //
 
 void ClientRequest::trim(std::string &str) const {
 	// handle whites spaces
