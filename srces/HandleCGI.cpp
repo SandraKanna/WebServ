@@ -113,13 +113,18 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
-	
+	std::clog << RED "scriptPath: " << scriptPath << DEFAULT << std::endl;
 	if (fileExtension == "py") {
 		std::clog << YELLOW "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
 	} else if (fileExtension == "php") {
 		std::clog << YELLOW "executing PHP script" << DEFAULT << std::endl;
-		execlp("php", "php", scriptPath.c_str(), (char *)NULL);
+		// set environment variables for PHP CGI
+		setenv("REDIRECT_STATUS", "200", 1);
+		setenv("SCRIPT_FILENAME", scriptPath.c_str(), 1);
+		setenv("SCRIPT_NAME", scriptPath.c_str(), 1);
+		// execute the script
+		execlp("php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
 		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
@@ -128,6 +133,28 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	
 	perror("execl failed");
 	exit(1);
+}
+
+static std::string processCGIOutput(const std::string &cgiOutput) {
+	std::istringstream iss(cgiOutput);
+	std::string firstLine;
+	if (!std::getline(iss, firstLine)) {
+		return cgiOutput;
+	}
+	
+	std::istringstream firstLineStream(firstLine);
+	std::string dummy, code, message;
+	firstLineStream >> dummy >> code >> message;
+	std::string statusLine = "HTTP/1.1 " + code + " " + message;
+	
+	std::string remainingOutput;
+	std::string line;
+	while (std::getline(iss, line)) {
+		remainingOutput += line + "\n";
+	}
+	
+	std::string finalResponse = statusLine + "\r\n" + remainingOutput + "Connection: close\r\n";
+	return (finalResponse);
 }
 
 std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, const std::string &requestBody) {
@@ -147,16 +174,16 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
  	int maxOutputSize = _Config.getInt("MAX_CGI_OUTPUT_SIZE");
 
 	ssize_t bytesRead;
-    while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
-        cgiOutput.append(buffer.data(), bytesRead);
-        if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
-            _statusCode = 500;
-            std::string error = getErrorPage(500);
-            close(outPipeRead);
+	while ((bytesRead = read(outPipeRead, buffer.data(), buffer.size())) > 0) {
+		cgiOutput.append(buffer.data(), bytesRead);
+		if (cgiOutput.size() > static_cast<size_t>(maxOutputSize)) {
+			_statusCode = 500;
+			std::string error = getErrorPage(500);
+			close(outPipeRead);
 			std::cerr << RED "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << DEFAULT << std::endl;
-            return (createResponse(error, "text/html", ""));
-        }
-    }
+			return (createResponse(error, "text/html", ""));
+		}
+	}
 	close(outPipeRead);
 
 	int status;
@@ -167,14 +194,14 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
-	if (cgiOutput.find("Set-Cookie:") != std::string::npos) {
-		size_t cookieStart = cgiOutput.find(":");
-		size_t cookieEnd = cgiOutput.find("\r\n", cookieStart);
-		std::string key = "Set-Cookie";
-		std::string cookie = cgiOutput.substr(cookieStart + 2, cookieEnd - cookieStart);
-		_requestParams[key].clear();
-		_requestParams[key].push_back(cookie);
-		_statusCode = 302;
+	
+	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
+	
+	if (cgiOutput.find("Status:") != std::string::npos) {
+		std::cout << YELLOW "c'est un 302!" DEFAULT << std::endl;
+		std::string processedOutput = processCGIOutput(cgiOutput);
+		return (processedOutput);
 	}
+
 	return (createResponse(cgiOutput, "text/html", ""));
 }

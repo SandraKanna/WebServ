@@ -12,8 +12,8 @@ $users = [
     "user" => password_hash("1234", PASSWORD_DEFAULT)
 ];
 
-// Lire les données POST
-parse_str(file_get_contents("php://stdin"), $_POST);
+$postData = file_get_contents('php://input');
+parse_str($postData, $_POST);
 
 // Récupération des données POST
 $username = isset($_POST['username']) ? $_POST['username'] : "";

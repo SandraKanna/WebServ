@@ -6,7 +6,7 @@
 /*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/22 20:49:05 by sandra           ###   ########.fr       */
+/*   Updated: 2025/02/26 19:28:31 by sandra           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,22 +50,21 @@ private:
 	std::string getErrorPage(int statusCode) const;
 	std::string getStatusMessage(int statusCode) const;
 	bool fileExists(const std::string &filePath) const;
-	// std::string readFile(const std::string &filePath) const;
-	bool isCGI(const std::string &path);
-
+	
 	// CGI helpers
 	std::string runCGIScript(const std::string &scriptPath, const std::string &method, bool hasBody, const std::string &requestBody);
 	void childProcessCGI(const std::string &scriptPath, const std::string &method, const std::string &requestBody, int outPipeWrite, int inPipeRead);
 	std::string parentProcessCGI(pid_t childPid, int outPipeRead, int inPipeWrite, const std::string &requestBody);
-	
+	bool isCGI(const std::string &path);
+
 	//cache
 	// std::string serveFile(int client_fd, const std::string &filePath);
 	
+	void trim(std::string &str) const;
 	// Prevent copy and initialization without parameters
 	HttpResponse();
 	HttpResponse(const HttpResponse & other);
 	HttpResponse &operator=(const HttpResponse &other);
-	
 };
 
 
