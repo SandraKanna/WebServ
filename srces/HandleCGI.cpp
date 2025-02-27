@@ -102,13 +102,8 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	}
 
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
-    	setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
-		std::clog << YELLOW "Content-Type passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
-	}
-
-	if (_requestParams.find("Cookie") != _requestParams.end() && !_requestParams["Cookie"].empty()) {
-		setenv("HTTP_COOKIE", _requestParams["Cookie"][0].c_str(), 1);
-		std::clog << YELLOW "Cookie passed to CGI: " << _requestParams["Cookie"][0] << DEFAULT << std::endl;
+		setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
+		std::clog << YELLOW "Content-Type passed to CGI: " << _requestParams["Content-Type"][0] << DEFAULT << std::endl;
 	}
 
 	// Verify the correct script type (Python, PHP, )
