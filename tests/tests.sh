@@ -2,7 +2,7 @@
 
 SERVER1="http://localhost:8080" # Adresse de votre serveur HTTP
 SERVER2="http://localhost:1313" # Adresse du serveur Nginx
-ENDPOINTS=("index.html" "undefined.html" "/admin" "/admin/")
+ENDPOINTS=("index.html" "undefined.html" "/upload" "/images")
 
 compare_responses() {
     local endpoint=$1

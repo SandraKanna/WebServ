@@ -1,53 +1,73 @@
 #!/usr/bin/env python3
-import cgi
-import cgitb
 import os
 import sys
-
-# enable tracking of errors for DEBUG
-cgitb.enable()
+import urllib.parse
+import mimetypes
 
 UPLOAD_DIR = "./siteWebCss/medias"
+ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.svg']
+ALLOWED_MIMETYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml']
 
-# make sure the directoyr exists bfore uploading
-if not os.path.exists(UPLOAD_DIR):
-    try:
-        os.makedirs(UPLOAD_DIR)
-    except Exception as e:
-        # if fail return without printing anything
-        sys.exit(1)
+# Vérifier que le dossier d'upload existe
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Use sys.stdin.buffer to read binary correctly
-form = cgi.FieldStorage(fp=sys.stdin.buffer, environ=os.environ, keep_blank_values=True)
+def parse_post_data():
+    # Récupérer la taille des données POST
+    content_length = int(os.environ.get('CONTENT_LENGTH', 0))
+    if content_length == 0:
+        return None, None
+    
+    content_type = os.environ.get('CONTENT_TYPE', 0)
+    if content_length <= 0:
+        return None, None
+    
+    # Lire les données brutes depuis stdin en binaire
+    post_data = sys.stdin.buffer.read(content_length)
+    return post_data, content_type
 
-# if "file" not in form exit without prints
-if "file" not in form:
+def save_upload_file(post_data, content_type):
+    # Extraire le boundary depuis le content-type
+    boundary = "--" + content_type.split("boundary=")[1]
+    parts = post_data.split(boundary.encode())
+    
+    for part in parts:
+        if b"Content-Disposition" in part:
+            headers, file_data = part.split(b"\r\n\r\n", 1)
+
+            # Extraire le nom de fichier depuis les headers
+            headers = headers.decode(errors="ignore")
+            filename_line = [line for line in headers.split("\r\n") if "filename=" in line]
+            if not filename_line:
+                continue
+
+            filename = filename_line[0].split("filename=")[1].strip('"')
+
+            # Extraire l'extension du fichier
+            _, ext = os.path.splitext(filename.lower())
+            mime_type = mimetypes.guess_type(filename)[0]
+
+            if ext not in ALLOWED_EXTENSIONS or (mime_type and mime_type not in ALLOWED_MIMETYPES):
+                return False
+            
+            # Sauvegarder le fichier
+            file_path = os.path.join(UPLOAD_DIR, os.path.basename(filename))
+            with open(file_path, "wb") as f:
+                f.write(file_data.strip(b"\r\n--"))
+
+            return True
+        
+    return False
+
+# Récupérer les données POST
+post_data, content_type = parse_post_data()
+if not post_data:
     sys.exit(1)
 
-file_item = form["file"]
-
-if file_item.filename:
-    filename = os.path.basename(file_item.filename)
-    filepath = os.path.join(UPLOAD_DIR, filename)
-    
-    # extract extensions and MIMEs and convert everything to lowercase
-    _, ext = os.path.splitext(filename)
-    ext = ext.lower()
-    allowed_extensions = ['.jpg', '.jpeg', '.png', '.gif', '.svg']
-    allowed_mimetypes = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml']
-    
-    if ext not in allowed_extensions or file_item.type not in allowed_mimetypes:
-        sys.exit(1)
-    
-    try:
-        with open(filepath, "wb") as f:
-            f.write(file_item.file.read())
-        # Redirect to /upload.html
-        print("Status: 302 Found")
-        print("Location: /upload.html")
-        print("Content-Length: 0")
-        print("") # headers end here
-    except Exception as e:
-        sys.exit(1)
+# Sauvegarder le fichier uploadé si valide
+if save_upload_file(post_data, content_type):
+    print("Status: 302 Found")
+    print("Location: /upload.html")
+    print("Content-Length: 0")
+    print("")
 else:
     sys.exit(1)

@@ -190,10 +190,7 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 		return (createResponse(error, "text/html", ""));
 	}
 	
-	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
-	
 	if (cgiOutput.find("Status:") != std::string::npos) {
-		std::cout << YELLOW "c'est un 302!" DEFAULT << std::endl;
 		std::string processedOutput = processCGIOutput(cgiOutput);
 		return (processedOutput);
 	}

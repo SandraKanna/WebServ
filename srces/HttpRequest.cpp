@@ -58,17 +58,6 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
 		_requestParams["Body"].push_back(body);
 	}
-
-	// std::clog << YELLOW << "\n============== Debug: RAW REQUEST ====================" << std::endl;
-	// MapString request = _requestParams;
-	// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-	// 	std::clog << "Key: " << it->first << " -> ";
-	// 	for (size_t i = 0; i < it->second.size(); ++i)
-	// 		std::clog << it->second[i] << " ";
-	// 	std::clog << std::endl;
-	// }
-	// std::clog << DEFAULT << std::endl;
-		
 	parseRequest();
 }
 
