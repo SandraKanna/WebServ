@@ -6,7 +6,7 @@
 /*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/03/03 12:52:51 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/03/03 16:27:06 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -367,25 +367,25 @@ void HttpServer::handleClientRead(int fd) {
 		
 		ClientRequest Client(_client_data[fd].read_buffer, _Config);
 		
-		std::clog << CYAN << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
+		// std::clog << CYAN << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
 		MapString request = Client.getRequest();
-		for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-			std::clog << "Key: " << it->first << " -> ";
-			for (size_t i = 0; i < it->second.size(); ++i)
-				std::clog << it->second[i] << " ";
-			std::clog << std::endl;
-		}
-		std::clog << DEFAULT << std::endl;
+		// for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
+		// 	std::clog << "Key: " << it->first << " -> ";
+		// 	for (size_t i = 0; i < it->second.size(); ++i)
+		// 		std::clog << it->second[i] << " ";
+		// 	std::clog << std::endl;
+		// }
+		// std::clog << DEFAULT << std::endl;
 		HttpResponse response(_Config, request, _fileCache, Client.getStatus());
-		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
-		std::istringstream iss(response.getResponse());
-		std::string line;
-		int count = 0;
-		while (std::getline(iss, line) && count < 15) {
-			std::clog << line << std::endl;
-			++count;
-		}
-		std::clog << "\n[continues...]" << std::endl << std::endl;
+		// std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
+		// std::istringstream iss(response.getResponse());
+		// std::string line;
+		// int count = 0;
+		// while (std::getline(iss, line) && count < 15) {
+		// 	std::clog << line << std::endl;
+		// 	++count;
+		// }
+		// std::clog << "\n[continues...]" << std::endl << std::endl;
 
 		queueResponse(fd, response.getResponse());
 		_client_data[fd].read_buffer.clear();

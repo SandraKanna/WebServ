@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.hpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 16:31:36 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/27 22:13:01 by sandra           ###   ########.fr       */
+/*   Updated: 2025/03/03 16:18:41 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,6 @@
 
 class HttpResponse {
 public:
-	// explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, const std::string& WebsiteDir, ServerCache &cache, int status);
 	explicit HttpResponse(const ValidateConfig Config, const MapString& requestParams, ServerCache &cache, int status);
 	~HttpResponse();
 	std::string getResponse() const;

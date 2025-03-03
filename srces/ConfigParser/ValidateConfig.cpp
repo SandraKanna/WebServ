@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/03/03 14:18:48 by skanna           ###   ########.fr       */
+/*   Updated: 2025/03/03 16:20:39 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,6 @@ void ValidateConfig::validate() {
 	validateSSLPorts();
 
 	// --- required variables to start server: 
-	// MapString::iterator it = _configOk.find("PORTS_SSL");
 	checkRequiredConfig();
 	
 	// --- Required: DOCUMENT_ROOT has valid path ---

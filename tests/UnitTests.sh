@@ -93,7 +93,6 @@ test_with_curl() {
     # Finaliser la commande
     cmd="${cmd} '${url}'"
     
-    echo "Test de: $cmd"
     # Exécuter la commande
     eval $cmd
     
@@ -160,6 +159,8 @@ main() {
     test_with_curl "GET" "/style.css" 200 "Fichier CSS principal" "" "" false
     test_with_curl "GET" "/favicon.ico" 200 "Image du logo" "" "" false
     test_with_curl "GET" "/upload.html" 301 "GET sur endpoint protégé sans auth" "" "" false
+    test_with_curl "HEAD" "/team.html" 405 "Methode interdite :HEAD" "" "" false
+    test_with_curl "GET" "/////team.html" 301 "Trop de /// dans l'adresse" "" "" false
     
     echo
     echo -e "${YELLOW}TESTS DE FORMULAIRE PRÉNOM (POST)${RESET}"
@@ -215,7 +216,7 @@ main() {
     echo
     echo "Résultats de Siege:"
     echo "========================================================="
-    siege -c 100 -t 1M $BASE_URL
+    siege -c 100 -t 1M $BASE_URL >> /dev/null
     echo "========================================================="
     echo
     echo "Test de charge terminé."

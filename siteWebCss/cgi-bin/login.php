@@ -12,9 +12,6 @@ parse_str($postData, $_POST);
 $username = trim($_POST['username'] ?? '');
 $password = trim($_POST['password'] ?? '');
 
-error_log("Username: $username");
-error_log("Password: $password");
-
 if (!isset($users[$username]) || ($users[$username] !== $password)) {
     header("HTTP/1.1 401 Unauthorized");
     error_log("Invalid login");
@@ -23,10 +20,9 @@ if (!isset($users[$username]) || ($users[$username] !== $password)) {
 
 $_SESSION['username'] = $username;
 
-header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/; Max-Age=3600");
+header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/; Max-Age=100");
 header("Content-Type: text/html");
 header("Location: /upload.html");
 
-error_log("Session: " . session_id());
 exit;
 ?>
