@@ -3,12 +3,13 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
+/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/03/03 11:52:20 by skanna           ###   ########.fr       */
+/*   Created: Invalid date        by                   #+#    #+#             */
+/*   Updated: 2025/03/03 12:53:15 by pdeson           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
+
 
 #include "HttpResponse.hpp"
 
@@ -102,6 +103,11 @@ void HttpResponse::handleGET() {
 }
 
 void HttpResponse::handlePOST() {
+	// Gestion de Expect: 100-continue
+	// if (_requestParams.find("Expect") != _requestParams.end() && _requestParams["Expect"][0] == "100-continue") {
+	// 	std::cout << "HTTP/1.1 100 Continue\r\n\r\n" << std::flush; 
+	// 	return;
+	// }
 	std::string path = _requestParams.at("Path")[0];
 	if (isCGI(path)) {
 		handleCGI("POST");

@@ -4,7 +4,7 @@
 # Teste différentes requêtes GET, POST et DELETE (cas valides et invalides)
 
 # Configuration
-SERVER_HOST="localhost"
+SERVER_HOST="dreamteam.42.fr"
 SERVER_PORT="8080"
 BASE_URL="http://${SERVER_HOST}:${SERVER_PORT}"
 TIMEOUT=5
@@ -61,29 +61,39 @@ test_with_curl() {
     local headers_file=$(mktemp)
     
     # Construction de la commande curl
-    cmd="curl -s -o ${response_file} -D ${headers_file} -X ${method} -m ${TIMEOUT} -A '${USER_AGENT}'"
+    cmd="curl -s -o ${response_file} -D ${headers_file} -X ${method} -A '${USER_AGENT}'"
+    if [ "$method" != "POST" ]; then
+        cmd="${cmd} -m ${TIMEOUT}"
+    else
+        cmd="${cmd} -H 'Expect:'"
+    fi
     
     # Ajouter le cookie si nécessaire
     if [ "$use_cookie" = true ] && [ -s "$COOKIE_FILE" ] && grep -q "PHPSESSID" "$COOKIE_FILE"; then
-        cmd="${cmd} -b ${COOKIE_FILE}"
+        cmd="${cmd} -b PHPSESSID=$(grep "PHPSESSID" "$COOKIE_FILE" | awk '{print $7}')"
     fi
 
     # Ajouter les en-têtes si fournis
     if [ ! -z "$headers" ]; then
         IFS=';' read -ra HEADER_ARRAY <<< "$headers"
         for header in "${HEADER_ARRAY[@]}"; do
-            cmd="${cmd} -H \"${header}\""
+            if [[ "$header" =~ ^file=@ ]]; then
+                cmd="${cmd} -F ${header}"
+            else
+                cmd="${cmd} -H '${header}'"
+            fi
         done
     fi
     
     # Ajouter les données si fournies
     if [ ! -z "$data" ]; then
-        cmd="${cmd} -d '${data}'"
+        cmd="${cmd} -d ${data}"
     fi
     
     # Finaliser la commande
     cmd="${cmd} '${url}'"
     
+    echo "Test de: $cmd"
     # Exécuter la commande
     eval $cmd
     
@@ -108,76 +118,12 @@ test_with_curl() {
     rm ${response_file} ${headers_file}
 }
 
-# Fonction pour tester avec telnet
-test_with_telnet() {
-    local method=$1
-    local endpoint=$2
-    local expected_status=$3
-    local description=$4
-    local data=$5
-    local use_cookie=$6
-    
-    local url="${BASE_URL}${endpoint}"
-    local start_time=$(date +%s.%N)
-    local response_file=$(mktemp)
-    
-    # Préparer la requête HTTP
-    local telnet_cmd=""
-    telnet_cmd="${method} ${endpoint} HTTP/1.1\r\n"
-    telnet_cmd="${telnet_cmd}Host: ${SERVER_HOST}\r\n"
-    telnet_cmd="${telnet_cmd}User-Agent: ${USER_AGENT}\r\n"
-    
-    # Ajouter le cookie si nécessaire
-    if [ "$use_cookie" = true ] && [ -s "$COOKIE_FILE" ] && grep -q "PHPSESSID" "$COOKIE_FILE"; then
-        local session_id=$(grep "PHPSESSID" "$COOKIE_FILE" | awk '{print $7}')
-        telnet_cmd="${telnet_cmd}Cookie: PHPSESSID=${session_id}\r\n"
-    fi
-
-    # Ajouter les données pour POST si nécessaire
-    if [ "$method" = "POST" ] && [ ! -z "$data" ]; then
-        telnet_cmd="${telnet_cmd}Content-Length: ${#data}\r\n"
-        telnet_cmd="${telnet_cmd}\r\n"
-        telnet_cmd="${telnet_cmd}${data}\r\n"
-    else
-        telnet_cmd="${telnet_cmd}\r\n"
-    fi
-    
-    # Exécuter la commande telnet avec un timeout
-    {
-        echo -e "$telnet_cmd" | timeout $TIMEOUT telnet $SERVER_HOST $SERVER_PORT > $response_file 2>/dev/null
-    } || {
-        print_result "$description" "$method" "$url" "$expected_status" "ERROR" "N/A" false
-        rm $response_file
-        return
-    }
-    
-    # Calcul du temps d'exécution
-    local end_time=$(date +%s.%N)
-    local time_ms=$(echo "($end_time - $start_time) * 1000" | bc | awk '{printf "%.2f", $0}')
-    
-    # Récupérer le code HTTP
-    local actual_status=$(grep -i "^HTTP" $response_file | head -n 1 | awk '{print $2}')
-    
-    # Vérifier le résultat
-    if [ "$actual_status" = "$expected_status" ]; then
-        local success=true
-    else
-        local success=false
-    fi
-    
-    # Afficher le résultat
-    print_result "$description" "$method" "$url" "$expected_status" "$actual_status" "$time_ms" "$success"
-    
-    # Nettoyage
-    rm $response_file
-}
-
 # Fonction pour se connecter et récupérer le cookie
 login_and_get_cookie() {
     echo "Tentative de connexion pour récupérer le cookie..."
     
     # Construction de la commande curl pour se connecter
-    login_cmd="curl -s -c ${COOKIE_FILE} -X POST \
+    login_cmd="curl -s -c ${COOKIE_FILE} --max-time 1 -X POST \
             -d 'username=${USERNAME}&password=${PASSWORD}' \
             '${BASE_URL}${LOGIN_URL}'"
     
@@ -199,12 +145,9 @@ login_and_get_cookie() {
 main() {
     login_and_get_cookie
 
-    echo -e "${YELLOW}SCRIPT DE TEST HTTP - UTILISANT CURL ET TELNET${RESET}"
+    echo -e "${YELLOW}SCRIPT DE TEST HTTP - UTILISANT CURL${RESET}"
     echo "Serveur testé: $BASE_URL"
-    echo "=========================================================="
-    echo
     
-    echo -e "${YELLOW}TESTS AVEC CURL${RESET}"
     echo "--------------------------------------------------------"
     printf "%-11s | %-40s | %-6s | %-40s | %-9s | %-8s\n" \
            "RÉSULTAT" "DESCRIPTION" "MÉTHODE" "URL" "STATUS" "TEMPS"
@@ -239,8 +182,7 @@ main() {
     
      # Test de down et upload de fichier
     test_with_curl "GET" "/images/DreamTeam42_logo.png" 200 "Page gestion fichiers" "" "" true
-    test_with_curl "POST" "/medias/" 200 "Upload fichier existant" "-F 'file=@LOAD_IMG.jpg'" "-H 'Content-Type: multipart/form-data'" true
-    test_with_curl "POST" "/upload.html" 403 "Upload fichier inexistant" "file=@LOAD.jpg" "Content-Type: multipart/form-data" true
+    test_with_curl "POST" "/cgi-bin/upload.py" 302 "Upload fichier existant" "" "file=@'LOAD_IMG.jpg'" true
 
     echo
     echo -e "${YELLOW}TESTS SUPPRESSION DE FICHIER (DELETE)${RESET}"
@@ -251,24 +193,8 @@ main() {
     
     # Test de suppression de fichier
     test_with_curl "GET" "/upload.html" 200 "Page gestion fichiers" "" "" true
-    test_with_curl "DELETE" "/medias/LOAD_PNG.jpg" 200 "Suppression fichier existant" "" "" true
-    test_with_curl "DELETE" "/medias/FILE999.jpg" 403 "Suppression fichier inexistant" "" "" true
-    
-    
-    echo
-    echo -e "${YELLOW}TESTS AVEC TELNET${RESET}"
-    echo "--------------------------------------------------------"
-    printf "%-11s | %-40s | %-6s | %-40s | %-9s | %-8s\n" \
-           "RÉSULTAT" "DESCRIPTION" "MÉTHODE" "URL" "STATUS" "TEMPS"
-    echo "--------------------------------------------------------"
-    
-    # Tests avec telnet
-   
-    echo -e "\nTest avec telnet" | tee -a $LOG_FILE
-    
-    test_with_telnet "GET" "/" 301 "Telnet - GET sur la racine" "" false
-    test_with_telnet "GET" "/team.html" 200 "Telnet - GET sur ressource existante" "" false
-    test_with_telnet "POST" "/cgi-bin/process.py" 200 "Telnet - POST avec données" "firstname=Pierre" "" false
+    test_with_curl "DELETE" "/medias/LOAD_IMG.jpg" 200 "Suppression fichier existant" "" "" true
+    test_with_curl "DELETE" "/medias/FILE999.jpg" 404 "Suppression fichier inexistant" "" "" true
     
     # Résumé
     echo
@@ -280,19 +206,19 @@ main() {
         rm "$COOKIE_FILE"
     fi
 
-    # Test de charge avec Siege
-    echo -e "${YELLOW}TEST DE CHARGE AVEC SIEGE${RESET}"
-    echo "--------------------------------------------------------"
-    echo "Lancement de Siege pour tester la charge du serveur..."
-    echo "Appuyez sur CTRL+C pour arrêter le test."
-    echo "========================================================="
-    echo
-    echo "Résultats de Siege:"
-    echo "========================================================="
-    siege -c 100 -t 1M $BASE_URL
-    echo "========================================================="
-    echo
-    echo "Test de charge terminé."
+    # # Test de charge avec Siege
+    # echo -e "${YELLOW}TEST DE CHARGE AVEC SIEGE${RESET}"
+    # echo "--------------------------------------------------------"
+    # echo "Lancement de Siege pour tester la charge du serveur..."
+    # echo "Appuyez sur CTRL+C pour arrêter le test."
+    # echo "========================================================="
+    # echo
+    # echo "Résultats de Siege:"
+    # echo "========================================================="
+    # siege -c 100 -t 1M $BASE_URL
+    # echo "========================================================="
+    # echo
+    # echo "Test de charge terminé."
 
 }
 

@@ -23,7 +23,7 @@ if (!isset($users[$username]) || ($users[$username] !== $password)) {
 
 $_SESSION['username'] = $username;
 
-header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/; Max-Age=120");
+header("Set-Cookie: PHPSESSID=" . session_id() . "; HttpOnly; Path=/; Max-Age=3600");
 header("Content-Type: text/html");
 header("Location: /upload.html");
 

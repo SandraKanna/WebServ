@@ -86,14 +86,27 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 
 	if (inPipeRead != -1) {
 		dup2(inPipeRead, STDIN_FILENO);
+		if (inPipeRead != -1)
+			write(STDIN_FILENO, requestBody.c_str(), requestBody.size());
 		close(inPipeRead);
-
-		std::ostringstream oss;
-		oss << requestBody.size();
-		setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
-		std::clog << YELLOW "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
 	}
 
+	MapString::iterator itl = _requestParams.find("Content-Length");
+	if (itl != _requestParams.end()) {
+		std::clog << YELLOW "Content-Length passed to CGI: " << itl->second[0] << DEFAULT << std::endl;
+		setenv("CONTENT_LENGTH", itl->second[0].c_str(), 1);
+	} else {
+	std::ostringstream oss;
+	oss << requestBody.size();
+	setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
+	std::clog << YELLOW "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
+	}
+
+	MapString::iterator itp = _requestParams.find("Query-String");
+	if (itp != _requestParams.end()) {
+		setenv("QUERY_STRING", itp->second[0].c_str(), 1);
+		std::clog << YELLOW "Query-String passed to CGI: " << itp->second[0] << DEFAULT << std::endl;
+	}
 	setenv("REQUEST_METHOD", method.c_str(), 1);
 	MapString::iterator it = _requestParams.find("Query-String");
 	if (it != _requestParams.end()) {
@@ -104,7 +117,8 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
 		setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
 		std::clog << YELLOW "Content-Type passed to CGI: " << _requestParams["Content-Type"][0] << DEFAULT << std::endl;
-	}
+	} else
+		std::clog << RED "No Content-Type provided" << DEFAULT << std::endl;
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
@@ -126,8 +140,8 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		exit(1);
 	}
 	
-	perror("execl failed");
-	exit(1);
+	std::cerr << RED "execlp failed: " << strerror(errno) << DEFAULT << std::endl;
+	exit(EXIT_FAILURE);
 }
 
 static std::string processCGIOutput(const std::string &cgiOutput) {

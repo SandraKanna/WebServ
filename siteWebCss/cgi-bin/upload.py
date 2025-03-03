@@ -17,7 +17,7 @@ def parse_post_data():
     if content_length == 0:
         return None, None
     
-    content_type = os.environ.get('CONTENT_TYPE', 0)
+    content_type = os.environ.get('CONTENT_TYPE', '')
     if content_length <= 0:
         return None, None
     
@@ -27,11 +27,15 @@ def parse_post_data():
 
 def save_upload_file(post_data, content_type):
     # Extraire le boundary depuis le content-type
+    if "boundary=" not in content_type:
+        sys.exit(1)
     boundary = "--" + content_type.split("boundary=")[1]
     parts = post_data.split(boundary.encode())
     
     for part in parts:
         if b"Content-Disposition" in part:
+            if b"\r\n\r\n" not in part:
+                continue
             headers, file_data = part.split(b"\r\n\r\n", 1)
 
             # Extraire le nom de fichier depuis les headers
@@ -40,7 +44,11 @@ def save_upload_file(post_data, content_type):
             if not filename_line:
                 continue
 
-            filename = filename_line[0].split("filename=")[1].strip('"')
+            import re
+            match = re.search(r'filename="([^"]+)"', filename_line[0])
+            if not match:
+                continue
+            filename = match.group(1)
 
             # Extraire l'extension du fichier
             _, ext = os.path.splitext(filename.lower())
@@ -52,7 +60,7 @@ def save_upload_file(post_data, content_type):
             # Sauvegarder le fichier
             file_path = os.path.join(UPLOAD_DIR, os.path.basename(filename))
             with open(file_path, "wb") as f:
-                f.write(file_data.strip(b"\r\n--"))
+                f.write(file_data)
 
             return True
         
@@ -70,4 +78,7 @@ if save_upload_file(post_data, content_type):
     print("Content-Length: 0")
     print("")
 else:
-    sys.exit(1)
+    print("Status: 405 Bad Request")
+    print("Content-Type: text/plain")
+    print("")
+    print("File upload failed.")
