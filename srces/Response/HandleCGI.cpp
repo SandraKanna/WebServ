@@ -91,58 +91,67 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		close(inPipeRead);
 	}
 
-	MapString::iterator itl = _requestParams.find("Content-Length");
-	if (itl != _requestParams.end()) {
-		std::clog << YELLOW "Content-Length passed to CGI: " << itl->second[0] << DEFAULT << std::endl;
-		setenv("CONTENT_LENGTH", itl->second[0].c_str(), 1);
-	} else {
-	std::ostringstream oss;
-	oss << requestBody.size();
-	setenv("CONTENT_LENGTH", oss.str().c_str(), 1);
-	std::clog << YELLOW "Content-Length passed to CGI: " << requestBody.size() << DEFAULT << std::endl;
-	}
+	std::vector<std::string> envVars;
+	
+	envVars.push_back("REQUEST_METHOD=" + method);
+	envVars.push_back("SCRIPT_FILENAME=" + scriptPath);
+	envVars.push_back("SCRIPT_NAME=" + scriptPath);
+	envVars.push_back("REDIRECT_STATUS=200");
 
-	MapString::iterator itp = _requestParams.find("Query-String");
-	if (itp != _requestParams.end()) {
-		setenv("QUERY_STRING", itp->second[0].c_str(), 1);
-		std::clog << YELLOW "Query-String passed to CGI: " << itp->second[0] << DEFAULT << std::endl;
-	}
-	setenv("REQUEST_METHOD", method.c_str(), 1);
-	MapString::iterator it = _requestParams.find("Query-String");
+	MapString::iterator it = _requestParams.find("Content-Length");
 	if (it != _requestParams.end()) {
-		setenv("QUERY_STRING", it->second[0].c_str(), 1);
-		std::clog << "Query-String passed to CGI: " << it->second[0] << std::endl;
+		envVars.push_back("CONTENT_LENGTH=" + it->second[0]);
+	} else {
+		std::ostringstream oss;
+		oss << requestBody.size();
+		envVars.push_back("CONTENT_LENGTH=" + oss.str());
 	}
 
-	if (_requestParams.find("Content-Type") != _requestParams.end() && !_requestParams["Content-Type"].empty()) {
-		setenv("CONTENT_TYPE", _requestParams["Content-Type"][0].c_str(), 1);
-		std::clog << YELLOW "Content-Type passed to CGI: " << _requestParams["Content-Type"][0] << DEFAULT << std::endl;
-	} else
-		std::clog << RED "No Content-Type provided" << DEFAULT << std::endl;
-
-	// Verify the correct script type (Python, PHP, )
-	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
-	std::clog << RED "scriptPath: " << scriptPath << DEFAULT << std::endl;
-	if (fileExtension == "py") {
-		std::clog << YELLOW "executing python script" << DEFAULT << std::endl;
-		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
-	} else if (fileExtension == "php") {
-		std::clog << YELLOW "executing PHP script" << DEFAULT << std::endl;
-		// set environment variables for PHP CGI
-		setenv("REDIRECT_STATUS", "200", 1);
-		setenv("SCRIPT_FILENAME", scriptPath.c_str(), 1);
-		setenv("SCRIPT_NAME", scriptPath.c_str(), 1);
-		// execute the script
-		execlp("php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
+	it = _requestParams.find("Content-Type");
+	if (it != _requestParams.end() && !it->second.empty()) {
+		envVars.push_back("CONTENT_TYPE=" + it->second[0]);
 	}
-	else {
-		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
+
+	it = _requestParams.find("Query-String");
+	if (it != _requestParams.end()) {
+		envVars.push_back("QUERY_STRING=" + it->second[0]);
+	}
+
+	std::vector<char*> envp;
+	for (size_t i = 0; i < envVars.size(); ++i) {
+		envp.push_back(const_cast<char*>(envVars[i].c_str()));
+	}
+	envp.push_back(NULL);
+
+	std::string executable;
+	std::vector<std::string> args;
+
+	if (scriptPath.substr(scriptPath.find_last_of('.') + 1) == "py") {
+		executable = "/usr/bin/python3";
+		args.push_back("python3");
+		args.push_back(scriptPath);
+	}
+	else if (scriptPath.substr(scriptPath.find_last_of('.') + 1) == "php") {
+		executable = "/usr/bin/php-cgi";
+		args.push_back("php-cgi");
+		args.push_back(scriptPath);
+	} else {
+		std::cerr << "Unsupported script type" << std::endl;
 		exit(1);
 	}
-	
-	std::cerr << RED "execlp failed: " << strerror(errno) << DEFAULT << std::endl;
-	exit(EXIT_FAILURE);
+
+	std::vector<char*> argv;
+	for (size_t i = 0; i < args.size(); ++i) {
+		argv.push_back(const_cast<char*>(args[i].c_str()));
+	}
+	argv.push_back(NULL);
+
+	if (execve(executable.c_str(), argv.data(), envp.data()) == -1) {
+		std::cerr << "execve failed: " << strerror(errno) << std::endl;
+		exit(EXIT_FAILURE);
+	}
 }
+
 
 static std::string processCGIOutput(const std::string &cgiOutput) {
 	std::istringstream iss(cgiOutput);
