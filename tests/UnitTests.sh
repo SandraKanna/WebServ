@@ -206,19 +206,19 @@ main() {
         rm "$COOKIE_FILE"
     fi
 
-    # # Test de charge avec Siege
-    # echo -e "${YELLOW}TEST DE CHARGE AVEC SIEGE${RESET}"
-    # echo "--------------------------------------------------------"
-    # echo "Lancement de Siege pour tester la charge du serveur..."
-    # echo "Appuyez sur CTRL+C pour arrêter le test."
-    # echo "========================================================="
-    # echo
-    # echo "Résultats de Siege:"
-    # echo "========================================================="
-    # siege -c 100 -t 1M $BASE_URL
-    # echo "========================================================="
-    # echo
-    # echo "Test de charge terminé."
+    # Test de charge avec Siege
+    echo -e "${YELLOW}TEST DE CHARGE AVEC SIEGE${RESET}"
+    echo "--------------------------------------------------------"
+    echo "Lancement de Siege pour tester la charge du serveur..."
+    echo "Appuyez sur CTRL+C pour arrêter le test."
+    echo "========================================================="
+    echo
+    echo "Résultats de Siege:"
+    echo "========================================================="
+    siege -c 100 -t 1M $BASE_URL
+    echo "========================================================="
+    echo
+    echo "Test de charge terminé."
 
 }
 
