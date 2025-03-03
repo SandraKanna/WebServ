@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigHelpers.cpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/02/21 13:34:22 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/03/03 11:51:39 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@ void ValidateConfig::validateRanges() {
 		const std::string key = it->first;
 		std::vector<std::string> &values = it->second;
 		if (!hasRange(values)) {
-			continue;
+			continue; // check next value
 		}
 		
 		std::vector<std::string> expandedValues;
@@ -65,13 +65,18 @@ bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
 }
 
 void ValidateConfig::validatePorts() {
+	MapString::iterator ssl = _configOk.find("PORTS_SSL");
+	bool no_ssl = (ssl == _configOk.end() || ssl->second.empty());
 	MapString::iterator it = _configOk.find("PORTS");
 	if (it == _configOk.end() || it->second.empty()) {
-	throw std::runtime_error("The key PORTS should exist and have at least one value.");
+		if (no_ssl || !isBool("ENABLE_SSL")) {
+			throw std::runtime_error("The key PORTS should exist and have at least one value.");
+		}
+		return;
 	}
+
 	std::vector<int> validPorts;
 	std::vector<std::string> validPortsStr;
-	
 	for (size_t i = 0; i < it->second.size(); ++i) {
 		const std::string& token = it->second[i];
 		std::vector<int> rangePorts;
@@ -92,20 +97,23 @@ void ValidateConfig::validatePorts() {
 			}
 		}
 	}
-	
-	if (validPorts.empty()) {
+
+	if (validPorts.empty() && !isBool("ENABLE_SSL")) {
 		throw std::runtime_error("No valid PORTS in the config file.");
 	}
 	// store only valid ports in the config map
 	_configOk["PORTS"] = validPortsStr;
 	_configOkInt["PORTS"] = validPorts;
-	
-	}
+}
 
 void ValidateConfig::validateSSLPorts() {
 	MapString::iterator it = _configOk.find("PORTS_SSL");
 	if (it == _configOk.end() || it->second.empty()) {
-	throw std::runtime_error("The key PORTS_SSL should exist and have at least one value.");
+		if (isBool("ENABLE_SSL")) {
+			throw std::runtime_error("The key PORTS_SSL should exist and have at least one value.");
+			
+		}
+		return;
 	}
 	std::vector<int> validPorts;
 	std::vector<std::string> validPortsStr;
@@ -131,7 +139,7 @@ void ValidateConfig::validateSSLPorts() {
 		}
 	}
 	
-	if (validPorts.empty()) {
+	if (validPorts.empty() && isBool("ENABLE_SSL")) {
 		throw std::runtime_error("No valid PORTS_SSL in the config file.");
 	}
 	// store only valid ports in the config map
@@ -187,20 +195,30 @@ void ValidateConfig::validateSingleValues() {
 	for (MapString::iterator it = _configOk.begin(); it != _configOk.end(); ++it) {
 		const std::string& key = it->first;
 		const std::vector<std::string>& strValues = it->second;
+		bool needsNum = (key.find("MIN") != std::string::npos ||
+                        key.find("MAX") != std::string::npos ||
+                        key.find("SIZE") != std::string::npos ||
+                        key.find("TIME") != std::string::npos ||
+                        key.find("BUFFER") != std::string::npos);
 
 		for (size_t i = 0; i < strValues.size(); ++i) {
 			MapString::const_iterator it = _configOk.find(key);
 			if (it->second.empty()) {
-				// continue;
 				throw std::runtime_error("Empty config parameter at: " + key);
 			}
+			
 			char* endptr;
 			long number = std::strtol(it->second[i].c_str(), &endptr, 10);
 			if (*endptr != '\0') {
-				continue;
+
+				if (needsNum) {
+					throw std::runtime_error("Invalid config parameter at: " + key);
+				}
+				else {
+					continue;
+				}
 			}
 			if (number < 0 || number > INT_MAX) {
-				// continue;
 				throw std::runtime_error("Invalid value at: " + key);
 			}
 			_configOkInt[key].push_back(static_cast<int>(number));
