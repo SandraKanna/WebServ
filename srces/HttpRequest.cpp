@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpRequest.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/01/15 15:01:47 by pdeson            #+#    #+#             */
-/*   Updated: 2025/02/27 22:22:36 by sandra           ###   ########.fr       */
+/*   Updated: 2025/03/03 12:02:05 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -138,7 +138,6 @@ void ClientRequest::validatePath() {
 	}
 	// process directories
 	if (stat(fullPath.c_str(), &buffer) == 0) {
-		std::cerr << BLUE "fullPath: " << fullPath << DEFAULT << std::endl;
 		if (S_ISDIR(buffer.st_mode)) {
 			_status = 405;
 			std::cerr << RED "Unauthorized: folders are not accessible by the client!" << DEFAULT << std::endl;
@@ -159,11 +158,7 @@ void ClientRequest::validatePath() {
 			_requestParams["Location"].push_back("/login.html");
 			std::clog << YELLOW "Redirecting to login page due to missing session cookie" << DEFAULT << std::endl;
 			return;
-		} else {
-			_requestParams["Path"].clear();
-			_requestParams["Path"].push_back(fullPath);
-			return;
-		}
+		} 
 	}
 	// redirect to normalized path
 	if (normalized != original) {

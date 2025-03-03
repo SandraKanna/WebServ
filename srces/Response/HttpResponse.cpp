@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 20:50:25 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/27 20:52:12 by sandra           ###   ########.fr       */
+/*   Updated: 2025/03/03 11:52:20 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -79,7 +79,7 @@ void HttpResponse::handleGET() {
 			error = getErrorPage(_statusCode);
 			_response = createResponse(error, "text/html", "");
 		} else {
-			std::clog << BLUE "Generating media list from: " << _staticPath + "/medias/" << DEFAULT << std::endl;
+			std::clog << YELLOW "Generating media list from: " << _staticPath + "/medias/" << DEFAULT << std::endl;
 			std::string mediaList = generateListPage(_staticPath + "/medias");
 			std::string combinedContent = fileContent + "\n" + mediaList;
 			_response = createResponse(combinedContent, "text/html", "");
@@ -185,7 +185,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 		default:
 			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418"));
 			if (content.empty()) {
-				std::cerr << RED "DEBUG: unkwon error" << DEFAULT << std::endl;
+				std::cerr << RED "Unkwon HTTP error" << DEFAULT << std::endl;
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
 	}

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/02/26 19:23:41 by sandra           ###   ########.fr       */
+/*   Updated: 2025/03/03 11:19:01 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,7 +83,7 @@ void HttpServer::initializeSockets() {
 		initializeSockets(port, false, portsOK);
 	}
 	// Create the sockets for SSL ports if ENABLE_SSL is set to true
-	if (_Config.getString("ENABLE_SSL") == "true") {
+	if (_Config.isBool("ENABLE_SSL")) {
 		for (size_t i = 0; i < _Config.getSSLPorts().size(); ++i) {
 			u_int16_t SSLport = _Config.getSSLPorts()[i];
 			
