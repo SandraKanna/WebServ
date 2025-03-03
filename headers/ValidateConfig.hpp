@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:15:12 by sandra            #+#    #+#             */
-/*   Updated: 2025/03/03 10:52:44 by skanna           ###   ########.fr       */
+/*   Updated: 2025/03/03 13:54:39 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,8 +47,8 @@ class ValidateConfig {
 		void validatePorts();
 		void validateSSLPorts();
 		bool isValidPath(const std::string &path) const;
-		bool isValidIpAddress(const std::string &ip) const;
 		bool hasRange(std::vector<std::string> const &values) const;
+		void checkRequiredConfig();
 
 		// Empecher l'assignation et l'init sans parametres
 		ValidateConfig();

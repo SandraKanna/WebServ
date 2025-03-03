@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/03/03 11:17:27 by skanna           ###   ########.fr       */
+/*   Updated: 2025/03/03 14:18:48 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,15 +38,27 @@ void ValidateConfig::validate() {
 	validatePorts();
 	validateSSLPorts();
 
+	// --- required variables to start server: 
+	// MapString::iterator it = _configOk.find("PORTS_SSL");
+	checkRequiredConfig();
+	
 	// --- Required: DOCUMENT_ROOT has valid path ---
 	MapString::iterator itStr = _configOk.find("DOCUMENT_ROOT");
-	if (itStr == _configOk.end() || !isValidPath(itStr->second[0])) {
+	if (!isValidPath(itStr->second[0])) {
 		throw std::runtime_error("DOCUMENT_ROOT path does not exist.");
 	}
-	// --- Required: valid IP address ---
-	itStr = _configOk.find("IP_ADDRESS");
-	if (!isValidIpAddress(itStr->second[0])) {
-		throw std::runtime_error("Invalid format for IP_ADDRESS");
+	
+	// --- Required: valid IP address has to be localhost for webserv ---
+	MapString::const_iterator ip = _configOk.find("IP_ADDRESS");
+	if (ip != _configOk.end()) {
+		itStr = _configOk.find("IP_ADDRESS");
+		if ((itStr->second[0]) != "127.0.0.1") {
+			throw std::runtime_error("Invalid IP_ADDRESS");
+		}
+	}
+	else {
+		std::clog << CYAN "Assigning default IP_ADDRESS to localhost" DEFAULT << std::endl;
+		_configOk["IP_ADDRESS"].push_back("127.0.0.1");
 	}
 	
 	// --- Required: MAX_CONNECTIONS need to be defined ---

@@ -6,7 +6,7 @@
 /*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/05 10:57:18 by skanna            #+#    #+#             */
-/*   Updated: 2025/03/03 11:51:39 by skanna           ###   ########.fr       */
+/*   Updated: 2025/03/03 14:20:50 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,11 +59,6 @@ bool ValidateConfig::isValidPath(const std::string &path) const {
 	return (stat(path.c_str(), &buffer) == 0);
 }
 	
-// on n'accepte que localhost pour WebServ
-bool ValidateConfig::isValidIpAddress(const std::string &ip) const {
-	return (ip == "127.0.0.1");
-}
-
 void ValidateConfig::validatePorts() {
 	MapString::iterator ssl = _configOk.find("PORTS_SSL");
 	bool no_ssl = (ssl == _configOk.end() || ssl->second.empty());
@@ -196,10 +191,10 @@ void ValidateConfig::validateSingleValues() {
 		const std::string& key = it->first;
 		const std::vector<std::string>& strValues = it->second;
 		bool needsNum = (key.find("MIN") != std::string::npos ||
-                        key.find("MAX") != std::string::npos ||
-                        key.find("SIZE") != std::string::npos ||
-                        key.find("TIME") != std::string::npos ||
-                        key.find("BUFFER") != std::string::npos);
+						key.find("MAX") != std::string::npos ||
+						key.find("SIZE") != std::string::npos ||
+						key.find("TIME") != std::string::npos ||
+						key.find("BUFFER") != std::string::npos);
 
 		for (size_t i = 0; i < strValues.size(); ++i) {
 			MapString::const_iterator it = _configOk.find(key);
@@ -223,5 +218,35 @@ void ValidateConfig::validateSingleValues() {
 			}
 			_configOkInt[key].push_back(static_cast<int>(number));
 		}
+	}
+}
+
+void ValidateConfig::checkRequiredConfig() {
+	static const char* requiredKeys[] = {
+		"REQUEST_TIME_OUT", "KEEP_ALIVE_TIMEOUT",
+		"ENABLE_SSL", "SSL_CERTIFICATE", "SSL_CERTIFICATE_KEY",
+		"DOCUMENT_ROOT", "ENABLE_DIRECTORY_LISTING", "ENABLE_GZIP", "GZIP_TYPES",
+		"ERROR_PAGES_401", "ERROR_PAGES_403", "ERROR_PAGES_404",
+		"ERROR_PAGES_405", "ERROR_PAGES_418", "ERROR_PAGES_500",
+		"ENABLE_CACHE", "MAX_CACHE_SIZE", "MAX_AGE", "EPOLL_TIMEOUT"
+	};
+
+	const size_t requiredCount = sizeof(requiredKeys) / sizeof(requiredKeys[0]);
+
+	std::vector<std::string> missingKeys;
+
+	for (size_t i = 0; i < requiredCount; ++i) {
+		if (_configOk.find(requiredKeys[i]) == _configOk.end()) {
+			missingKeys.push_back(requiredKeys[i]);
+		}
+	}
+
+	if (!missingKeys.empty()) {
+		std::ostringstream errMsg;
+		errMsg << "Missing required configuration parameters: ";
+		for (size_t i = 0; i < missingKeys.size(); ++i) {
+			errMsg << missingKeys[i] << " ";
+		}
+		throw std::runtime_error(errMsg.str());
 	}
 }

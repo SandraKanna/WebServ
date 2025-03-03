@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpResponse.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: pdeson <pdeson@student.42mulhouse.fr>      +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: Invalid date        by                   #+#    #+#             */
-/*   Updated: 2025/03/03 12:53:15 by pdeson           ###   ########.fr       */
+/*   Updated: 2025/03/03 14:00:01 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -248,7 +248,7 @@ std::string HttpResponse::getStatusMessage(int statusCode) const {
 }
 
 bool HttpResponse::isCGI(const std::string &path) {
-	std::string cgi = _Config.getString("CGI_BIN");
+	std::string cgi = "/cgi-bin";
 	if (path.find(cgi) != std::string::npos) {
 		return (true);
 	}
