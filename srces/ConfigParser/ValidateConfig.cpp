@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ValidateConfig.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sandra <sandra@student.42.fr>              +#+  +:+       +#+        */
+/*   By: skanna <skanna@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/04 21:12:36 by sandra            #+#    #+#             */
-/*   Updated: 2025/02/21 19:38:46 by sandra           ###   ########.fr       */
+/*   Updated: 2025/03/03 11:17:27 by skanna           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -183,6 +183,9 @@ std::string ValidateConfig::getString(const std::string &key) const {
 
 std::vector<u_int16_t> ValidateConfig::getPorts() const {
 	MapInt::const_iterator it = _configOkInt.find("PORTS");
+	if (it == _configOkInt.end() || it->second.empty()) {
+		return (std::vector<u_int16_t>());
+	}
 	std::vector<u_int16_t> result;
 	for (size_t i = 0; i < it->second.size(); ++i) {
 		result.push_back(static_cast<u_int16_t>(it->second[i]));
@@ -193,7 +196,7 @@ std::vector<u_int16_t> ValidateConfig::getPorts() const {
 std::vector<u_int16_t> ValidateConfig::getSSLPorts() const {
 	MapInt::const_iterator it = _configOkInt.find("PORTS_SSL");
 	if (it == _configOkInt.end()) {
-		throw std::runtime_error("Key not found: PORTS_SSL");
+		return (std::vector<u_int16_t>());
 	}
 	std::vector<u_int16_t> result;
 	for (size_t i = 0; i < it->second.size(); ++i) {
