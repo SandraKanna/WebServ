@@ -56,7 +56,7 @@ NUM_FILES		=	$(words $(SRCES))
 BAR_LENGTH		=	$(shell echo "$$(($(NUM_FILES)*1))")
 
 # Cibles principales
-all: create_ssl create_hostname $(NAME)
+all: create_ssl $(NAME)
 
 # Règle pour créer les fichiers SSL s'ils n'existent pas déjà
 create_ssl:
@@ -67,7 +67,9 @@ create_ssl:
 		echo "$(PRINT_PREFIX)$(GREEN) SSL certificate created successfully!$(WHITE)"; \
 	fi
 
-create_hostname:
+# Improved: moved out of 'all' — modifying /etc/hosts must be opt-in, not a silent side-effect of make
+hosts:
+	@echo "$(PRINT_PREFIX)$(YELLOW) Warning: this will modify /etc/hosts and requires sudo privileges.$(WHITE)"
 	@if [ -f /etc/hosts ] && grep -q "dreamteam.42.fr"  /etc/hosts; then \
 		echo "$(PRINT_PREFIX)$(YELLOW) Hostname already exists.$(WHITE)"; \
 	else \

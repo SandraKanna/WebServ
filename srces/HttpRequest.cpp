@@ -55,7 +55,7 @@ ClientRequest::ClientRequest(const std::string& rawRequest, const ValidateConfig
 		body += line + "\n";
 	}
 	if (!body.empty()) {
-		body.substr(0, body.length() - 1); // Supprime le dernier '\n'
+		body = body.substr(0, body.length() - 1); // fixed: assign substr result to actually trim the trailing newline (was a no-op)
 		_requestParams["Body"].push_back(body);
 	}
 

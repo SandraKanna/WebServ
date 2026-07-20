@@ -290,14 +290,14 @@ void HttpServer::acceptClient(int server_fd) {
 				std::string response = "HTTP/1.1 301 Moved Permanently\r\nLocation: https://";
 				response.append(extractHost(peek_buffer));
 				std::cerr << CYAN << response << DEFAULT << std::endl;
-				send(client_fd, response.c_str(), sizeof(response), 0);
+				send(client_fd, response.c_str(), response.length(), 0); // fixed: sizeof(std::string) returned object size, not string length
 				std::cerr << RED << "Connexion HTTP detected in place of HTTPS" << DEFAULT << std::endl;
 			} else {
 				std::cerr << CYAN << "Debug: SSL_accept" << DEFAULT << std::endl;
 				std::cerr << RED << "Error SSL: " << error_string << DEFAULT << std::endl;
-			SSL_free(ssl);
-			close(client_fd);
-			return;
+				SSL_free(ssl);
+				close(client_fd);
+				return;
 			}
 			
 		}
@@ -361,30 +361,35 @@ void HttpServer::handleClientRead(int fd) {
 
 
 	if (_client_data[fd].read_buffer.find("\r\n\r\n") != std::string::npos) {
-		
-		ClientRequest Client(_client_data[fd].read_buffer, _Config);
-		
-		std::clog << CYAN << "\n============== Debug: Parsing HTTP request ====================" << std::endl;
-		MapString request = Client.getRequest();
-		for (MapString::iterator it = request.begin(); it != request.end(); ++it) {
-			std::clog << "Key: " << it->first << " -> ";
-			for (size_t i = 0; i < it->second.size(); ++i)
-				std::clog << it->second[i] << " ";
-			std::clog << std::endl;
-		}
-		std::clog << DEFAULT << std::endl;
-		HttpResponse response(_Config, request, _fileCache, Client.getStatus());
-		std::clog << "Debug: Response for " << request.at("Method")[0] << " request to " << request.at("Path")[0] << ":\n";
-		std::istringstream iss(response.getResponse());
-		std::string line;
-		int count = 0;
-		while (std::getline(iss, line) && count < 15) {
-			std::clog << line << std::endl;
-			++count;
-		}
-		std::clog << "\n[continues...]" << std::endl << std::endl;
+		// fixed: safety net — an uncaught exception here used to propagate to main() and kill the server for all clients
+		try {
+			ClientRequest Client(_client_data[fd].read_buffer, _Config);
 
-		queueResponse(fd, response.getResponse());
+			// Improved: removed verbose per-header debug dump. Now printing only the referer for logs.
+			std::clog << CYAN << "\n==================== HTTP request ====================" << std::endl;
+			MapString request = Client.getRequest();
+			std::string referer = "-";
+			MapString::iterator refIt = request.find("Referer");
+			if (refIt != request.end() && !refIt->second.empty())
+				referer = refIt->second[0];
+			std::clog << request.at("Method")[0] << " " << request.at("Path")[0]
+			          << " (referer: " << referer << ")" << DEFAULT << std::endl;
+			
+			HttpResponse response(_Config, request, _fileCache, Client.getStatus());
+			std::istringstream iss(response.getResponse());
+			std::string line;
+			int count = 0;
+			while (std::getline(iss, line) && count < 15) {
+				std::clog << line << std::endl;
+				++count;
+			}
+			std::clog << "\n[continues...]" << std::endl << std::endl;
+
+			queueResponse(fd, response.getResponse());
+		} catch (const std::exception &e) {
+			std::cerr << RED << "Error while handling client request: " << e.what() << DEFAULT << std::endl;
+			close_connection = true;
+		}
 		_client_data[fd].read_buffer.clear();
 	}
 

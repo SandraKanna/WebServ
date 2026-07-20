@@ -18,9 +18,15 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 	// check if redirection
 	if (_statusCode == 301) {
 		std::string location = _requestParams.at("Location")[0];
-		
+				
+		// fixed: safe lookup — .at()[0] threw std::out_of_range on requests without Host header, killing the whole server
+		MapString::const_iterator hostIt = _requestParams.find("Host");
+		std::string host = "";
+		if (hostIt != _requestParams.end() && !hostIt->second.empty()) {
+			host = hostIt->second[0];
+		}
+
 		// use http protocol and host to avoid abiguous interpretations by the browser
-		std::string host = _requestParams.at("Host")[0];
 		std::string absoluteLocation = "http://" + host + location;
 		
 		std::string headers = "HTTP/1.1 301 Moved Permanently\r\n";
@@ -151,19 +157,29 @@ std::string HttpResponse::handleCompression(std::string acceptEncoding, std::str
 std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 	std::ostringstream html;
 
-	html << "<!DOCTYPE html><html lang=\"en\"><head>"
-			<< "<meta charset=\"UTF-8\"><title>Media Files</title>"
-			<< "<link rel=\"stylesheet\" href=\"/style.css\"></head><body>"
-			<< "<div class=\"container\">";
-	
-	html << "<h1>Media Files</h1><ul>";
-	
+	// fixed: return an HTML fragment — this content is appended to upload.html,
+	// emitting a second full document produced nested <html> and a duplicated navbar html
+	html << "<div class=\"container\">"
+     << "<h1>Media Files</h1><ul>";
+
+	// fixed: create the media directory on first use instead of failing —
+	// git does not track empty directories, so a fresh clone lacks medias/
+	// and the previous code returned a 500 on a perfectly healthy server
+	struct stat st;
+	if (stat(mediaDir.c_str(), &st) != 0) {
+		if (mkdir(mediaDir.c_str(), 0755) != 0) {
+			_statusCode = 500;
+			std::cerr << "Unable to create media directory: " << mediaDir << std::endl;
+			return getErrorPage(_statusCode);
+		}
+	}
+
 	DIR* dir = opendir(mediaDir.c_str());
 	struct dirent* ent;
 	bool hasFiles = false;
 	if (dir != NULL) {
 		while ((ent = readdir(dir)) != NULL) {
-			if (ent->d_type == DT_REG) {
+			if (ent->d_type == DT_REG && ent->d_name[0] != '.') { // fixed: skip hidden files (.gitkeep, .DS_Store)			
 				hasFiles = true;
 				html << "<li>" << ent->d_name
 					 << " <button onclick=\"deleteFile('" << ent->d_name << "')\">Delete</button></li>";
@@ -172,7 +188,7 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 		closedir(dir);
 		
 		if (!hasFiles) {
-			_statusCode = 204;
+			// fixed: removed bogus 204 — we do return a body, so this stays a 200
 			std::clog << YELLOW "Media folder opened but no files uploaded yet" DEFAULT << std::endl;
 			html << "<li>No media uploaded yet.</li>";
 		}
@@ -194,7 +210,7 @@ std::string HttpResponse::generateListPage(const std::string& mediaDir) {
 			<< "      if (data.error) { alert(data.error); } else { location.reload(); }\n"
 			<< "    })\n"
 			<< "    .catch(error => alert('Error: ' + error));\n"
-			<< "}</script></body></html>";
+			<< "}</script></div>";
 	
 	std::clog << GREEN "Directory listing content successfully created" DEFAULT << std::endl;
 	return (html.str());
