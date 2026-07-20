@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
 		server.start();
 	}
 	catch (const std::exception &e) {
-		std::cerr << RED << "Error: " << e.what() << DEFAULT << std::endl;
+		std::cerr << "Error: " << e.what() << std::endl;
 		return (1);
 	}
 	if (logFiles_ptr) {

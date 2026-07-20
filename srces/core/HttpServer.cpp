@@ -162,8 +162,8 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 	if (_Config.getString("EPOLL_MODE") == "ET")
 		ev.events |= EPOLLET;
 	if (epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) < 0) {
-		std::cerr << RED << "Warning: Failed to modify the Epoll events on fd  " << \
-			fd << ":" << strerror(errno) << DEFAULT <<std::endl;
+		std::cerr << "Warning: Failed to modify the Epoll events on fd  " << \
+			fd << ":" << strerror(errno) <<std::endl;
 		// Gestion selon le type d'erreur rencontree
 		switch (errno) {
 			case EBADF:
@@ -172,23 +172,23 @@ void HttpServer::modifyEpollEvents(int fd, int events) {
 				break;
 			case ENOENT:
 				// le fd n'est pas dans l'epoll
-				std::cerr << RED << "Warning: The fd " << fd << " is not in the Epoll" << DEFAULT << std::endl;
+				std::cerr << "Warning: The fd " << fd << " is not in the Epoll" << std::endl;
 				if (epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0) {
-					std::cerr << RED << "Warning: Failed to add the socket to Epoll" << DEFAULT << std::endl;
+					std::cerr << "Warning: Failed to add the socket to Epoll" << std::endl;
 					removeClient(fd);
 				}
 				break;
 			case EINVAL:
 				// le fd n'est pas valide
-				std::cerr << RED << "Warning: The fd " << fd << " is not valid" << DEFAULT << std::endl;
+				std::cerr << "Warning: The fd " << fd << " is not valid" << std::endl;
 				break;
 			case EPERM:
 				// l'application n'a pas les droits pour modifier les events
-				std::cerr << RED << "Warning: The application does not have the rights to modify the events of the Epoll" << DEFAULT << std::endl;
+				std::cerr << "Warning: The application does not have the rights to modify the events of the Epoll" << std::endl;
 				break;
 			default:
 				// erreur inconnue
-				std::cerr << RED << "Warning: Unknown error" << DEFAULT << std::endl;
+				std::cerr << "Warning: Unknown error" << std::endl;
 				if (errno == ECONNRESET || errno == EPIPE)
 					removeClient(fd);
 		}
@@ -289,12 +289,12 @@ void HttpServer::acceptClient(int server_fd) {
 				// Detection d'une redirection HTTP vers HTTPS
 				std::string response = "HTTP/1.1 301 Moved Permanently\r\nLocation: https://";
 				response.append(extractHost(peek_buffer));
-				std::cerr << CYAN << response << DEFAULT << std::endl;
+				std::clog << response << std::endl;
 				send(client_fd, response.c_str(), response.length(), 0); // fixed: sizeof(std::string) returned object size, not string length
-				std::cerr << RED << "Connexion HTTP detected in place of HTTPS" << DEFAULT << std::endl;
+				std::cerr << "Connexion HTTP detected in place of HTTPS" << std::endl;
 			} else {
-				std::cerr << CYAN << "Debug: SSL_accept" << DEFAULT << std::endl;
-				std::cerr << RED << "Error SSL: " << error_string << DEFAULT << std::endl;
+				std::clog << YELLOW << "SSL_accept" << DEFAULT << std::endl;
+				std::cerr << "Error SSL: " << error_string << std::endl;
 				SSL_free(ssl);
 				close(client_fd);
 				return;
@@ -366,7 +366,7 @@ void HttpServer::handleClientRead(int fd) {
 			ClientRequest Client(_client_data[fd].read_buffer, _Config);
 
 			// Improved: removed verbose per-header debug dump. Now printing only the referer for logs.
-			std::clog << CYAN << "\n==================== HTTP request ====================" << std::endl;
+			std::clog << CYAN << "\n==================== HTTP request ====================" << DEFAULT << std::endl;
 			MapString request = Client.getRequest();
 			std::string referer = "-";
 			MapString::iterator refIt = request.find("Referer");
@@ -387,7 +387,7 @@ void HttpServer::handleClientRead(int fd) {
 
 			queueResponse(fd, response.getResponse());
 		} catch (const std::exception &e) {
-			std::cerr << RED << "Error while handling client request: " << e.what() << DEFAULT << std::endl;
+			std::cerr << "Error while handling client request: " << e.what() << std::endl;
 			close_connection = true;
 		}
 		_client_data[fd].read_buffer.clear();
@@ -454,7 +454,7 @@ void HttpServer::handleClientWrite(int fd) {
 			modifyEpollEvents(fd, EPOLLIN | EPOLLET);
 		}
 	} catch (const std::exception &e) {
-		std::cerr << RED << "Error while writing to client: " << e.what() << DEFAULT << std::endl;
+		std::cerr << "Error while writing to client: " << e.what() << std::endl;
 		removeClient(fd);
 	}
 }

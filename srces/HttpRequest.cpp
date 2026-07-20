@@ -145,7 +145,7 @@ void ClientRequest::validatePath() {
 	MapString::iterator it = _requestParams.find("Path");
 	if (it == _requestParams.end() || it->second.empty()) {
 		_status = 404;
-		std::cerr << RED "Error: no path in the request" << DEFAULT << std::endl;
+		std::cerr << "Error: no path in the request" << std::endl;
 		return;
 	}
 	std::string original = urlDecode(it->second[0]); // fixed: decode scapes before use
@@ -156,14 +156,14 @@ void ClientRequest::validatePath() {
 	// verify if it's a valid path
 	if (!fileExists(fullPath)) {
 		_status = 404;
-		std::cerr << RED "Error: not a valid path after normalization: " << fullPath << DEFAULT << std::endl;
+		std::cerr << "Error: not a valid path after normalization: " << fullPath << std::endl;
 		return;
 	}
 	// process directories
 	if (stat(fullPath.c_str(), &buffer) == 0) {
 		if (S_ISDIR(buffer.st_mode)) {
 			_status = 405;
-			std::cerr << RED "Unauthorized: folders are not accessible by the client!" << DEFAULT << std::endl;
+			std::cerr << "Unauthorized: folders are not accessible by the client!" << std::endl;
 			return;
 		}
 	}

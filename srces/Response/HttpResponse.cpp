@@ -185,7 +185,7 @@ std::string HttpResponse::getErrorPage(int statusCode) const {
 		default:
 			content = _cache.readFile(_staticPath + _Config.getString("ERROR_PAGES_418"));
 			if (content.empty()) {
-				std::cerr << RED "Unkwon HTTP error" << DEFAULT << std::endl;
+				std::cerr << "Unkwon HTTP error" << std::endl;
 				content = "<html><body><h1>418 Would you like a cup of tea?</h1></body></html>";
 			}
 	}

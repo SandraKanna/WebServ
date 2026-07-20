@@ -31,7 +31,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 	}
 
 	if (pipe(outPipe) == -1) {
-		std::cerr << RED "pipe failed" << DEFAULT << std::endl;
+		std::cerr << "pipe failed" << std::endl;
 		_statusCode = 500;
 		content = getErrorPage(500);
 		return (createResponse(content, "text/html", ""));
@@ -50,7 +50,7 @@ std::string HttpResponse::runCGIScript(const std::string &scriptPath, const std:
 
 	pid_t pid = fork();
 	if (pid == -1) {
-		std::cerr << RED "fork failed" << DEFAULT << std::endl;
+		std::cerr << "fork failed" << std::endl;
 		if (hasBody) {
 			close(inPipe[0]);
 			close(inPipe[1]);
@@ -108,7 +108,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 
 	// Verify the correct script type (Python, PHP, )
 	std::string fileExtension = scriptPath.substr(scriptPath.find_last_of('.') + 1);
-	std::clog << RED "scriptPath: " << scriptPath << DEFAULT << std::endl;
+	std::clog << "scriptPath: " << scriptPath << std::endl;
 	if (fileExtension == "py") {
 		std::clog << YELLOW "executing python script" << DEFAULT << std::endl;
 		execlp("python3", "python3", scriptPath.c_str(), (char *)NULL);
@@ -122,7 +122,7 @@ void HttpResponse::childProcessCGI(const std::string &scriptPath, const std::str
 		execlp("php-cgi", "php-cgi", "-f", scriptPath.c_str(), (char *)NULL);
 	}
 	else {
-		std::cerr << RED "script type not supported" << DEFAULT << std::endl;
+		std::cerr << "script type not supported" << std::endl;
 		exit(1);
 	}
 	
@@ -205,7 +205,7 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 			_statusCode = 500;
 			std::string error = getErrorPage(500);
 			close(outPipeRead);
-			std::cerr << RED "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << DEFAULT << std::endl;
+			std::cerr << "CGI output size greater than MAX_CGI_OUTPUT_SIZE" << std::endl;
 			return (createResponse(error, "text/html", ""));
 		}
 	}
@@ -216,11 +216,11 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
 		std::string error = getErrorPage(500);
 		_statusCode = 500;
-		std::cerr << RED "Child process failed" << DEFAULT << std::endl;
+		std::cerr << "Child process failed" << std::endl;
 		return (createResponse(error, "text/html", ""));
 	}
 	
-	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
+	std::clog << "cgi output: " << cgiOutput << std::endl;
 	
 	if (cgiOutput.find("Status:") != std::string::npos) {
 		std::string processedOutput = processCGIOutput(cgiOutput);
