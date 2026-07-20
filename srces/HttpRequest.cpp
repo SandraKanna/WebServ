@@ -117,6 +117,29 @@ void ClientRequest::validateVersion() {
 	}
 }
 
+// fix: decode percent-encoding (e.g. "%20" = space) before filesystem calls.
+// The browser escapes special characters for the URL, but the file on disk
+// has the literal character — without this, filenames with spaces or accents
+// returned 404 and broke the UI (e.g. when deleting an uploaded file).
+static std::string urlDecode(const std::string &s) {
+	std::string result;
+	for (size_t i = 0; i < s.size(); ++i) {
+		if (s[i] == '%' && i + 2 < s.size()
+			&& std::isxdigit(static_cast<unsigned char>(s[i+1]))
+			&& std::isxdigit(static_cast<unsigned char>(s[i+2]))) {
+			std::string hex = s.substr(i + 1, 2);
+			char decoded = static_cast<char>(std::strtol(hex.c_str(), NULL, 16));
+			result.push_back(decoded);
+			i += 2;
+		} else if (s[i] == '+') {
+			result.push_back(' ');
+		} else {
+			result.push_back(s[i]);
+		}
+	}
+	return result;
+}
+
 void ClientRequest::validatePath() {
 	std::string docRoot = _Config.getString("DOCUMENT_ROOT");
 	MapString::iterator it = _requestParams.find("Path");
@@ -125,7 +148,7 @@ void ClientRequest::validatePath() {
 		std::cerr << RED "Error: no path in the request" << DEFAULT << std::endl;
 		return;
 	}
-	std::string original = it->second[0];
+	std::string original = urlDecode(it->second[0]); // fixed: decode scapes before use
 	std::string normalized = normalizePath(original);
 	
 	struct stat buffer;
