@@ -15,10 +15,12 @@ build:
 start:
 	@echo "🚀 Starting webserv container..."
 	@docker run -it --name $(DOCKER_CONTAINER) \
+			-v "$(PWD)":/webserv \
 			-p 8080:8080 \
 			-p 4242:4242 \
 			-p 8180:8180 \
 			$(DOCKER_IMAGE)
+
 exec:
 	@echo "🖥️  Opening shell in running container..."
 	docker exec -it $(DOCKER_CONTAINER) bash
