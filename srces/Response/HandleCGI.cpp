@@ -142,13 +142,43 @@ static std::string processCGIOutput(const std::string &cgiOutput) {
 	firstLineStream >> dummy >> code >> message;
 	std::string statusLine = "HTTP/1.1 " + code + " " + message;
 	
-	std::string remainingOutput;
+	// fixed: split CGI headers from body so Connection: close goes INSIDE the
+	// header block, not after the body (it was being rendered as page content)
+	std::string headers;
+	std::string body;
 	std::string line;
+	bool inBody = false;
 	while (std::getline(iss, line)) {
-		remainingOutput += line + "\n";
+		if (!inBody) {
+			// strip a trailing '\r' that getline leaves
+			if (!line.empty() && line[line.size() - 1] == '\r')
+				line.erase(line.size() - 1);
+			if (line.empty()) {   // blank line = end of CGI headers
+				inBody = true;
+				continue;
+			}
+			headers += line + "\r\n";
+		} else {
+			body += line + "\n";
+		}
 	}
-	
-	std::string finalResponse = statusLine + "\r\n" + remainingOutput + "Connection: close\r\n";
+
+	// fixed: CGI responses had no Content-Length, so the browser waited for the
+	// connection to close to delimit the body — the server never closed it and
+	// every CGI response stalled until the keep-alive timeout (~30s)
+	bool hasContentLength = (headers.find("Content-Length:") != std::string::npos
+	                      || headers.find("Content-length:") != std::string::npos);
+	if (!hasContentLength) {
+		std::ostringstream oss;
+		oss << body.length();
+		headers += "Content-Length: " + oss.str() + "\r\n";
+	}
+
+	std::string finalResponse = statusLine + "\r\n"
+		+ headers
+		+ "Connection: close\r\n"
+		+ "\r\n"
+		+ body;
 	return (finalResponse);
 }
 
@@ -193,7 +223,6 @@ std::string HttpResponse::parentProcessCGI(pid_t childPid, int outPipeRead, int 
 	std::cout << RED "cgi output: " << cgiOutput << DEFAULT << std::endl;
 	
 	if (cgiOutput.find("Status:") != std::string::npos) {
-		std::cout << YELLOW "c'est un 302!" DEFAULT << std::endl;
 		std::string processedOutput = processCGIOutput(cgiOutput);
 		return (processedOutput);
 	}
