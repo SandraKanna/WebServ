@@ -63,9 +63,11 @@ std::string HttpResponse::createResponse(const std::string &content, const std::
 	}
 
 	// always add the content length to avoid misreadings
-	char length[32];
-	sprintf(length, "%lu", finalContent.length());
-	headers += "Content-Length: " + std::string(length) + "\r\n";
+	// fix: use std::ostringstream instead of sprintf — this file already uses
+	// ostringstream elsewhere, no reason to reach for a C string function here
+	std::ostringstream lengthStream;
+	lengthStream << finalContent.length();
+	headers += "Content-Length: " + lengthStream.str() + "\r\n";
 	
 	// for anything else than GET, close connection after sending the response
 	if (_requestParams.at("Method")[0] == "GET") {

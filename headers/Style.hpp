@@ -22,7 +22,6 @@
 #include <algorithm>  // std::min std::max
 
 //C friendly libraries
-#include <cstdio> // sprintf
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
