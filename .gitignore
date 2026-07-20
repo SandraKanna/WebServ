@@ -32,3 +32,5 @@
 *.out
 *.app
 webserv
+conf/*.crt
+conf/*.key
